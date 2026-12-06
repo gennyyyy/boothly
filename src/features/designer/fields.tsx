@@ -234,12 +234,14 @@ export function TextAreaField({
   label,
   value,
   rows = 3,
+  maxLength,
   onChange,
   onCommit,
 }: {
   label: string
   value: string
   rows?: number
+  maxLength?: number
   onChange: (value: string) => void
   onCommit: () => void
 }) {
@@ -253,6 +255,7 @@ export function TextAreaField({
         id={id}
         className={`${inputClass} w-full resize-y text-left`}
         rows={rows}
+        maxLength={maxLength}
         value={value}
         onChange={(event) => onChange(event.currentTarget.value)}
         onBlur={onCommit}

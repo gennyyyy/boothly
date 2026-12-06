@@ -21,6 +21,7 @@ interface Props {
 export function CaptureStep({ camera, retakeIndex }: Props) {
   const settings = useBoothStore((state) => state.settings)
   const setSetting = useBoothStore((state) => state.setSetting)
+  const setPhotoCount = useBoothStore((state) => state.setPhotoCount)
   const setPhotos = useBoothStore((state) => state.setPhotos)
   const retakeSlot = useBoothStore((state) => state.retakeSlot)
   const setBoothStep = useBoothStore((state) => state.setBoothStep)
@@ -81,13 +82,15 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
           finish()
           return
         }
+        // Full-set upload: trim the strip to what was read so no placeholder slots remain.
+        setPhotoCount(next.length)
         setPhotos(next)
         finish()
       } finally {
         setBusy(false)
       }
     },
-    [settings.filter, retakeIndex, limit, retakeSlot, setPhotos, finish],
+    [settings.filter, retakeIndex, limit, retakeSlot, setPhotoCount, setPhotos, finish],
   )
 
   const cancel = (): void => setBoothStep(retakeIndex === null ? 'settings' : 'review')

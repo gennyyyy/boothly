@@ -51,6 +51,7 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   const design = useBoothStore((state) => state.design)
   const layout = useBoothStore((state) => state.layout)
   const settings = useBoothStore((state) => state.settings)
+  const setPhotoCount = useBoothStore((state) => state.setPhotoCount)
   const setPhotos = useBoothStore((state) => state.setPhotos)
 
   const previewRef = useRef<HTMLDivElement | null>(null)
@@ -108,12 +109,14 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
           setNotice('Those files could not be read as images. Try a JPG, PNG, or WebP file.')
           return
         }
+        // Replacing the whole set trims the strip to the uploaded count (no placeholders).
+        setPhotoCount(next.length)
         setPhotos(next)
       } finally {
         setBusy(false)
       }
     },
-    [settings.filter, limit, setPhotos],
+    [settings.filter, limit, setPhotoCount, setPhotos],
   )
 
   if (photos.length === 0) {

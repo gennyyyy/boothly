@@ -4,7 +4,7 @@
  * drag or a slider sweep produces a single undo step instead of fifty micro-steps.
  */
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useBoothStore } from '../../store/boothStore.ts'
 import type { ElementPatch } from '../../store/boothStore.ts'
 import type { DesignElement } from '../../types/design.ts'
@@ -56,7 +56,7 @@ export function useElementDraft() {
     if (pending) setDraft(null)
   }
 
-  const discard = (): void => setDraft(null)
+  const discard = useCallback((): void => setDraft(null), [])
 
   return { preview, draft, stage, flush, discard }
 }

@@ -9,6 +9,7 @@ import { SettingsPanel } from '../camera/SettingsPanel.tsx'
 /** Settings step: pre-permission screen + camera setup, photo settings, then capture. */
 export function SettingsStep({ camera }: { camera: CameraApi }) {
   const settings = useBoothStore((state) => state.settings)
+  const setPhotoCount = useBoothStore((state) => state.setPhotoCount)
   const setPhotos = useBoothStore((state) => state.setPhotos)
   const setBoothStep = useBoothStore((state) => state.setBoothStep)
 
@@ -26,13 +27,15 @@ export function SettingsStep({ camera }: { camera: CameraApi }) {
           setNotice('Those files could not be read as images. Try a JPG, PNG, or WebP file.')
           return
         }
+        // A full-set upload owns the strip: trim the slot count to what was actually read.
+        setPhotoCount(next.length)
         setPhotos(next)
         setBoothStep('review')
       } finally {
         setBusy(false)
       }
     },
-    [settings.filter, limit, setPhotos, setBoothStep],
+    [settings.filter, limit, setPhotoCount, setPhotos, setBoothStep],
   )
 
   return (

@@ -268,14 +268,14 @@ export function EditorCanvas({
               onPointerDown={() => onSelect(null)}
             />
 
-            <div className="pointer-events-none absolute inset-0 z-10">
+            <div className="pointer-events-none absolute inset-0 z-10 touch-none">
               {ordered.map((element) => (
                 <button
                   key={element.id}
                   type="button"
                   aria-label={`Select ${element.type} element`}
                   aria-pressed={element.id === selectedId}
-                  className={`pointer-events-auto absolute bg-transparent hover:ring-1 hover:ring-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                  className={`pointer-events-auto absolute touch-none bg-transparent hover:ring-1 hover:ring-sky-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
                     element.locked ? 'cursor-default' : 'cursor-move'
                   }`}
                   style={{
@@ -298,7 +298,7 @@ export function EditorCanvas({
 
             {selected && (
               <div
-                className={`pointer-events-none absolute z-20 border-2 ${
+                className={`pointer-events-none absolute z-20 touch-none border-2 ${
                   selected.locked ? 'border-dashed border-gray-500' : 'border-sky-500'
                 }`}
                 style={{
@@ -318,7 +318,7 @@ export function EditorCanvas({
                           key={handle}
                           aria-hidden="true"
                           role="presentation"
-                          className={`pointer-events-auto absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-sky-600 bg-white ${HANDLE_CURSORS[handle]}`}
+                          className={`pointer-events-auto absolute h-3 w-3 touch-none -translate-x-1/2 -translate-y-1/2 rounded-sm border border-sky-600 bg-white ${HANDLE_CURSORS[handle]}`}
                           style={{ left: `${50 + axes.x * 50}%`, top: `${50 + axes.y * 50}%` }}
                           onPointerDown={(event) => startResize(event, selected, handle)}
                           onPointerMove={handlePointerMove}
@@ -331,7 +331,7 @@ export function EditorCanvas({
                     <span
                       aria-hidden="true"
                       role="presentation"
-                      className="pointer-events-auto absolute left-1/2 h-3.5 w-3.5 cursor-grab rounded-full border border-sky-600 bg-white"
+                      className="pointer-events-auto absolute left-1/2 h-3.5 w-3.5 touch-none cursor-grab rounded-full border border-sky-600 bg-white"
                       style={{ top: 0, transform: 'translate(-50%, calc(-100% - 18px))' }}
                       onPointerDown={(event) => startRotate(event, selected)}
                       onPointerMove={handlePointerMove}

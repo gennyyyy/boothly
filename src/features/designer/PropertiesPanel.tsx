@@ -52,6 +52,9 @@ const ALIGN_OPTIONS = [
 
 const FONT_OPTIONS = GOOGLE_FONTS.map((font) => ({ value: font, label: font }))
 
+/** Mirrors the storage trust boundary (`validateTemplate` rejects longer text). */
+const MAX_TEXT_LENGTH = 500
+
 function TextFields({ props, onStage, onCommit }: { props: TextProps; onStage: Stage; onCommit: Commit }) {
   const outline = props.outline
   const shadow = props.shadow
@@ -63,6 +66,7 @@ function TextFields({ props, onStage, onCommit }: { props: TextProps; onStage: S
         label="Text"
         value={props.text}
         rows={2}
+        maxLength={MAX_TEXT_LENGTH}
         onChange={(text) => onStage({ props: { text } })}
         onCommit={() => onCommit()}
       />

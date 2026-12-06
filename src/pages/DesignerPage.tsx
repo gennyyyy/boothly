@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EditorCanvas } from '../features/designer/EditorCanvas.tsx'
 import { LayersPanel } from '../features/designer/LayersPanel.tsx'
@@ -17,6 +17,7 @@ import { addPhotoSlot, duplicateElementSafely, removeElementSafely } from '../fe
 import { buttonClass, hintClass, segmentedButtonClass } from '../features/designer/ui.ts'
 import { useDesignerShortcuts } from '../features/designer/useDesignerShortcuts.ts'
 import { useBoothStore } from '../store/boothStore.ts'
+import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
 import type { ElementPatch } from '../store/boothStore.ts'
 import type { BackgroundDesign, FrameDesign } from '../types/design.ts'
 
@@ -42,10 +43,33 @@ export function DesignerPage() {
   const reorderElement = useBoothStore((state) => state.reorderElement)
   const updateDesign = useBoothStore((state) => state.updateDesign)
   const saveTemplate = useBoothStore((state) => state.saveTemplate)
+  const templates = useBoothStore((state) => state.templates)
+  const applyTemplate = useBoothStore((state) => state.applyTemplate)
   const { preview, stage, flush, discard } = useElementDraft()
   const [tab, setTab] = useState<Tab>('add')
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [savedTemplate, setSavedTemplate] = useState<string | null>(null)
+
+  const appliedTemplate = useRef<string | null>(null)
+  const resolvedTemplate = templateId
+    ? (templates.find((candidate) => candidate.id === templateId) ??
+      STARTER_TEMPLATES.find((candidate) => candidate.id === templateId))
+    : undefined
+
+  // Loads `/designer/:templateId` once per param, before paint so the current design
+  // never flashes. User templates win over starters with the same id.
+  useLayoutEffect(() => {
+    if (!templateId) {
+      appliedTemplate.current = null
+      return
+    }
+    if (!resolvedTemplate || appliedTemplate.current === templateId) return
+    appliedTemplate.current = templateId
+    discard() // a staged element edit belongs to the design being replaced
+    applyTemplate(resolvedTemplate)
+  }, [templateId, resolvedTemplate, applyTemplate, discard])
+
+  const missingTemplate = templateId !== undefined && resolvedTemplate === undefined
 
   const element = preview.elements.find((candidate) => candidate.id === selectedElementId) ?? null
   const slotIds = preview.elements
@@ -172,6 +196,15 @@ export function DesignerPage() {
           </button>
         </div>
       </header>
+
+      {missingTemplate && (
+        <p
+          role="status"
+          className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-ink-muted"
+        >
+          Template not found — editing current design
+        </p>
+      )}
 
       {savedTemplate && (
         <p role="status" className="text-xs text-emerald-700">
