@@ -10,7 +10,11 @@ npm run dev
 ```
 
 Node 24+ is required for `npm test` (the tests run TypeScript directly through Node's
-type stripping). No API keys, no backend, no network calls at runtime.
+type stripping). No API keys, no backend. Photos and templates never leave your device;
+the only runtime network request is the Google Fonts stylesheet used for typography.
+
+> **Note:** if you need a fully offline build, self-host the fonts from `src/lib/fonts.ts`
+> instead of the stylesheet link in `index.html`.
 
 ## Scripts
 
