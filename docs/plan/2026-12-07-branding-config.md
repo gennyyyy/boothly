@@ -217,6 +217,8 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 
 ### Task 3: `<Logo />` component + minimal header integration
 
+**Status note (2026-12-07):** Done. One deviation: the replacement keeps the `h1` wrapping the logo — `<div><h1><Logo /></h1><p>{BRAND.tagline}</p></div>` — instead of the literal `<div><Logo />…</div>`, because dropping the stock `<h1>` verbatim would leave the demo page with no `h1` at all (only `h2`s), breaking the one-`h1`-per-page invariant. Dev check ran on port **5199** (5173 held by the unrelated app, left running untouched); the server started for the check was stopped. Build/test/lint green; leakage grep matches only `brand.ts`.
+
 **Files:**
 - Create: `src/components/Logo.tsx`
 - Modify: `src/App.tsx` (swap the stock `<h1>Get started</h1>` block only; the rest of the template demo stays until the real app UI plan replaces it)
@@ -225,11 +227,11 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 - Consumes: `BRAND` from `../config/brand`.
 - Produces: `export function Logo({ className }: { className?: string })` — renders `<img src="/favicon.svg" alt="" width={24} height={24} />` followed by `BRAND.name` as text. Rename/swap = this one file (+ optional favicon replacement; `favicon.svg` is verified text-free).
 
-- [ ] **Step 1: Create `Logo.tsx`** per the Interfaces block (no extra props, no size variants — YAGNI).
-- [ ] **Step 2: Integrate in `App.tsx`:** replace the hero `<div><h1>Get started</h1>…</div>` title block with `<Logo />` and `<p>{BRAND.tagline}</p>` (import `BRAND`). Leave every other section untouched.
-- [ ] **Step 3: Verify build + leakage check.** Run: `npm run build`. Manual grep of `src/` for the literal name (case-insensitive): only `brand.ts` matches. (The scripted check lands in Task 4.)
-- [ ] **Step 4: Visual check.** Run `npm run dev` once and confirm the page header shows the icon + name + tagline. Stop the server if it was started here.
-- [ ] **Step 5: Commit.** `git commit -am "feat: Logo component and brand header"`
+- [x] **Step 1: Create `Logo.tsx`** per the Interfaces block (no extra props, no size variants — YAGNI).
+- [x] **Step 2: Integrate in `App.tsx`:** replace the hero `<div><h1>Get started</h1>…</div>` title block with `<Logo />` and `<p>{BRAND.tagline}</p>` (import `BRAND`). Leave every other section untouched.
+- [x] **Step 3: Verify build + leakage check.** Run: `npm run build`. Manual grep of `src/` for the literal name (case-insensitive): only `brand.ts` matches. (The scripted check lands in Task 4.)
+- [x] **Step 4: Visual check.** Run `npm run dev` once and confirm the page header shows the icon + name + tagline. Stop the server if it was started here.
+- [x] **Step 5: Commit.** `git commit -am "feat: Logo component and brand header"`
 
 > Owner: UI/UX & Integration (dispatch: `frontend`). Uses `Logo.tsx` interface verbatim; no design system decisions beyond placement of one header block.
 

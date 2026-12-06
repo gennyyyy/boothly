@@ -2,6 +2,8 @@ import { useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
+import { BRAND } from './config/brand'
+import { Logo } from './components/Logo'
 import './App.css'
 
 function App() {
@@ -16,10 +18,10 @@ function App() {
           <img src={viteLogo} className="vite" alt="Vite logo" />
         </div>
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
+          <h1>
+            <Logo />
+          </h1>
+          <p>{BRAND.tagline}</p>
         </div>
         <button
           type="button"
