@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { BRAND } from '../config/brand.ts'
+import { TemplateLibrary } from '../features/designer/TemplateLibrary.tsx'
 
 export function HomePage() {
   return (
@@ -25,6 +26,8 @@ export function HomePage() {
           Open the design maker
         </Link>
       </div>
+
+      <TemplateLibrary />
 
       <p className="text-sm text-gray-500">{BRAND.privacyNote}</p>
     </section>

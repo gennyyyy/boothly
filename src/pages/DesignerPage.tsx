@@ -12,6 +12,7 @@ import {
   createTextElement,
 } from '../features/designer/elements.ts'
 import type { UploadedImage } from '../features/designer/imageUpload.ts'
+import { NameDialog } from '../features/designer/dialogs.tsx'
 import { addPhotoSlot, duplicateElementSafely, removeElementSafely } from '../features/designer/slots.ts'
 import { buttonClass, hintClass, segmentedButtonClass } from '../features/designer/ui.ts'
 import { useDesignerShortcuts } from '../features/designer/useDesignerShortcuts.ts'
@@ -40,8 +41,11 @@ export function DesignerPage() {
   const updateElement = useBoothStore((state) => state.updateElement)
   const reorderElement = useBoothStore((state) => state.reorderElement)
   const updateDesign = useBoothStore((state) => state.updateDesign)
+  const saveTemplate = useBoothStore((state) => state.saveTemplate)
   const { preview, stage, flush, discard } = useElementDraft()
   const [tab, setTab] = useState<Tab>('add')
+  const [savingTemplate, setSavingTemplate] = useState(false)
+  const [savedTemplate, setSavedTemplate] = useState<string | null>(null)
 
   const element = preview.elements.find((candidate) => candidate.id === selectedElementId) ?? null
   const slotIds = preview.elements
@@ -123,25 +127,40 @@ export function DesignerPage() {
             {templateId ? ` · template ${templateId}` : ''}
           </p>
         </div>
-        <div className="flex gap-2" role="group" aria-label="History">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-2" role="group" aria-label="History">
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={handleUndo}
+              disabled={history.past.length === 0}
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={handleRedo}
+              disabled={history.future.length === 0}
+            >
+              Redo
+            </button>
+          </div>
           <button
             type="button"
             className={buttonClass}
-            onClick={handleUndo}
-            disabled={history.past.length === 0}
+            onClick={() => setSavingTemplate(true)}
           >
-            Undo
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={handleRedo}
-            disabled={history.future.length === 0}
-          >
-            Redo
+            Save as template
           </button>
         </div>
       </header>
+
+      {savedTemplate && (
+        <p role="status" className="text-xs text-emerald-700">
+          Saved “{savedTemplate}” to your templates.
+        </p>
+      )}
 
       <div className="flex gap-1 @5xl:hidden" role="group" aria-label="Editor panels">
         {TABS.map((item) => (
@@ -223,6 +242,21 @@ export function DesignerPage() {
           </div>
         </div>
       </div>
+
+      <NameDialog
+        open={savingTemplate}
+        title="Save as template"
+        label="Template name"
+        initialValue="My template"
+        confirmLabel="Save template"
+        onConfirm={(name) => {
+          flush()
+          saveTemplate(name)
+          setSavingTemplate(false)
+          setSavedTemplate(name)
+        }}
+        onClose={() => setSavingTemplate(false)}
+      />
     </div>
   )
 }
