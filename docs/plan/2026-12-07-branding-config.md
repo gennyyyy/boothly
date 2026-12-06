@@ -260,6 +260,8 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 
 ### Task 5: README rewrite + "How to rename" + rename smoke test
 
+**Status note (2026-12-07):** Done. README rewritten (title, tagline + privacy paragraph, scripts table, rename procedure). Rename smoke test (`BRAND.name` → `Snapjoy`) rebuilt to a `Snapjoy` title, manifest `name`, and a single `BRAND` literal in the app bundle with `check:brand` clean; only `name` was patched (per plan), so `manifest.short_name` still read the old name — it follows `BRAND.shortName` on a real rename. `brand.ts` restored byte-exactly (SHA-256 match, `git diff` empty); then `npm test` 8/8, `npm run build`, and `npm run check:brand` all green on the reverted tree.
+
 **Files:**
 - Rewrite: `README.md` (replaces the stock Vite template README entirely)
 
@@ -267,9 +269,9 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 - Consumes: everything from Tasks 0–4.
 - Produces: the documented rename procedure future maintainers follow.
 
-- [ ] **Step 1: Rewrite README.md:** title `# Boothly` (static markdown — documented exclusion, see ADR); one-paragraph description from `BRAND.tagline` + `BRAND.privacyNote`; scripts table (`dev`, `build`, `test`, `check:brand`, `lint`); **"How to rename"** section with exactly these steps: 1) edit `src/config/brand.ts` (`name`, `shortName`, `storagePrefix`, `exportFilePrefix`, `domain`, `tagline`, `themeColor`); 2) add the OLD `storagePrefix` to `previousStoragePrefixes` so saved templates migrate at next boot; 3) optionally replace `public/favicon.svg` and the `<Logo />` icon (SVG, no text); 4) update this README's title and `package.json` `"name"` by hand; 5) run `npm run check:brand`, `npm test`, `npm run build`.
-- [ ] **Step 2: Rename smoke test (temporary, not committed).** Edit `BRAND.name` → `'Snapjoy'`; run `npm run build`; verify `dist/index.html` title is `Snapjoy` and manifest contains `Snapjoy`; run `npm run check:brand` → passes (nothing else hardcoded). Revert to `Boothly`. *(Title + header + check script are verifiable today; exported-strip filenames and strip footers update automatically once Part B features exist — the token/prefix contracts guarantee it.)*
-- [ ] **Step 3: Commit.** `git commit -am "docs: project README with rename procedure"`
+- [x] **Step 1: Rewrite README.md:** title `# Boothly` (static markdown — documented exclusion, see ADR); one-paragraph description from `BRAND.tagline` + `BRAND.privacyNote`; scripts table (`dev`, `build`, `test`, `check:brand`, `lint`); **"How to rename"** section with exactly these steps: 1) edit `src/config/brand.ts` (`name`, `shortName`, `storagePrefix`, `exportFilePrefix`, `domain`, `tagline`, `themeColor`); 2) add the OLD `storagePrefix` to `previousStoragePrefixes` so saved templates migrate at next boot; 3) optionally replace `public/favicon.svg` and the `<Logo />` icon (SVG, no text); 4) update this README's title and `package.json` `"name"` by hand; 5) run `npm run check:brand`, `npm test`, `npm run build`.
+- [x] **Step 2: Rename smoke test (temporary, not committed).** Edit `BRAND.name` → `'Snapjoy'`; run `npm run build`; verify `dist/index.html` title is `Snapjoy` and manifest contains `Snapjoy`; run `npm run check:brand` → passes (nothing else hardcoded). Revert to `Boothly`. *(Title + header + check script are verifiable today; exported-strip filenames and strip footers update automatically once Part B features exist — the token/prefix contracts guarantee it.)*
+- [x] **Step 3: Commit.** `git commit -am "docs: project README with rename procedure"`
 
 > Owner: Architect + QA (dispatch: `tester` for the smoke test).
 

@@ -1,32 +1,22 @@
-# React + TypeScript + Vite
+# Boothly
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A privacy-first photo booth — snap, style, and strip it your way. Photos never leave your device.
 
-Currently, two official plugins are available:
+## Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Script | Under the hood | What it does |
+| --- | --- | --- |
+| `npm run dev` | `vite` | Start the dev server with hot reload. |
+| `npm run build` | `tsc -b && vite build` | Type-check, then build the production bundle into `dist/`. |
+| `npm test` | `node --test` | Run the unit tests for the brand config, storage keys, token resolver, and migration. |
+| `npm run check:brand` | `node scripts/check-brand.mjs` | Fail if the literal brand name leaked anywhere outside `src/config/brand.ts`. |
+| `npm run lint` | `oxlint` | Lint the project. |
+| `npm run preview` | `vite preview` | Serve the built `dist/` folder locally. |
 
-## React Compiler
+## How to rename
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+1. Edit `src/config/brand.ts` — `name`, `shortName`, `storagePrefix`, `exportFilePrefix`, `domain`, `tagline`, `themeColor`.
+2. Add the OLD `storagePrefix` to `previousStoragePrefixes` so saved templates migrate at the next boot (see `migrateStorageKeys`).
+3. Optionally replace `public/favicon.svg` and the `<Logo />` icon — SVG only, no text baked in.
+4. Update this README's title and `package.json` `"name"` by hand (they cannot import BRAND).
+5. Run `npm run check:brand`, `npm test`, `npm run build`.
