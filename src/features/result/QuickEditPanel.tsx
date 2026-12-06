@@ -108,6 +108,7 @@ export function QuickEditPanel() {
           id="result-footer-text"
           type="text"
           className={`${inputClass} w-full`}
+          maxLength={200}
           value={footerDraft}
           onChange={(event) => setDraft(event.currentTarget.value)}
           onBlur={commitFooter}

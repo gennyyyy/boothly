@@ -155,3 +155,104 @@ test('validateTemplate rejects unknown element types and bad ranges', () => {
   badLayout.layout.slotBorder.style = 'dotted'
   equal(validateTemplate(badLayout).ok, false)
 })
+
+test('validateTemplate rejects oversized canvases and grids', () => {
+  const oversizedCanvas = validTemplate()
+  oversizedCanvas.design.canvasWidth = 1e9
+  equal(validateTemplate(oversizedCanvas).ok, false)
+
+  const fractionalCanvas = validTemplate()
+  fractionalCanvas.design.canvasHeight = 1800.5
+  equal(validateTemplate(fractionalCanvas).ok, false)
+
+  const hugeGrid = validTemplate()
+  hugeGrid.layout.columns = 1e6
+  equal(validateTemplate(hugeGrid).ok, false)
+
+  const fractionalRows = validTemplate()
+  fractionalRows.layout.rows = 3.5
+  equal(validateTemplate(fractionalRows).ok, false)
+
+  const hugeGap = validTemplate()
+  hugeGap.layout.gap = 5000
+  equal(validateTemplate(hugeGap).ok, false)
+})
+
+test('validateTemplate rejects duplicate element ids', () => {
+  const duplicate = validTemplate()
+  duplicate.design.elements[1].id = duplicate.design.elements[0].id
+
+  equal(validateTemplate(duplicate).ok, false)
+})
+
+test('validateTemplate rejects non-finite and out-of-range element geometry', () => {
+  const infiniteX = validTemplate()
+  infiniteX.design.elements[0].x = Number.POSITIVE_INFINITY
+  equal(validateTemplate(infiniteX).ok, false)
+
+  const nanWidth = validTemplate()
+  nanWidth.design.elements[0].width = Number.NaN
+  equal(validateTemplate(nanWidth).ok, false)
+
+  const badRotation = validTemplate()
+  badRotation.design.elements[0].rotation = 400
+  equal(validateTemplate(badRotation).ok, false)
+
+  const fractionalZ = validTemplate()
+  fractionalZ.design.elements[0].zIndex = 1.5
+  equal(validateTemplate(fractionalZ).ok, false)
+
+  const emptyId = validTemplate()
+  emptyId.design.elements[0].id = ''
+  equal(validateTemplate(emptyId).ok, false)
+})
+
+test('validateTemplate accepts a starter-like template', () => {
+  const design = syncSlots(
+    {
+      canvasWidth: 600,
+      canvasHeight: 1800,
+      background: { type: 'pattern', pattern: 'dots', fg: '#fbcfe8', bg: '#fff1f6', size: 28 },
+      frame: { style: 'film', color: '#292524', width: 46, cornerRadius: 0 },
+      elements: [
+        {
+          id: 'title',
+          type: 'text',
+          x: 56,
+          y: 40,
+          width: 488,
+          height: 48,
+          rotation: 0,
+          zIndex: 100,
+          locked: false,
+          props: {
+            text: 'MEMORIES',
+            font: 'Bebas Neue',
+            size: 34,
+            color: '#111827',
+            weight: 600,
+            align: 'center',
+            letterSpacing: 8,
+            outline: null,
+            shadow: null,
+          },
+        },
+      ],
+      footerText: '{{brand}}',
+      dateStamp: true,
+    },
+    LAYOUT_PRESETS.vertical,
+    4,
+  )
+
+  const result = validateTemplate({
+    id: 'starter-like',
+    name: 'Starter-like',
+    layout: LAYOUT_PRESETS.vertical,
+    design,
+    thumbnail: null,
+    createdAt: '2026-12-07T12:00:00.000Z',
+  })
+
+  ok(result.ok)
+})

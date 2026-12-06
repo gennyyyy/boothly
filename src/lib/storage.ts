@@ -35,6 +35,11 @@ const isStr = (x: unknown): x is string => typeof x === 'string'
 const oneOf = <T extends string>(list: readonly T[], x: unknown): x is T =>
   typeof x === 'string' && (list as readonly string[]).includes(x)
 const isPadding = (x: unknown): x is number => isNum(x) && x >= 0
+const isInt = (x: unknown, min: number, max: number): x is number =>
+  typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max
+const isNumIn = (x: unknown, min: number, max: number): x is number =>
+  isNum(x) && x >= min && x <= max
+const isDimension = (x: unknown): x is number => isNum(x) && x > 0 && x <= 10000
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
 
@@ -115,12 +120,12 @@ function validateLayout(x: unknown): x is LayoutConfig {
   return (
     isRecord(x) &&
     oneOf(LAYOUT_TYPES, x.type) &&
-    isNum(x.columns) && x.columns >= 1 &&
-    isNum(x.rows) && x.rows >= 1 &&
-    isPadding(x.gap) &&
-    isPadding(x.padding) &&
-    isNum(x.slotAspectRatio) && x.slotAspectRatio > 0 &&
-    isPadding(x.slotCornerRadius) &&
+    isInt(x.columns, 1, 8) &&
+    isInt(x.rows, 1, 8) &&
+    isNumIn(x.gap, 0, 200) &&
+    isNumIn(x.padding, 0, 400) &&
+    isNumIn(x.slotAspectRatio, 0.1, 10) &&
+    isNumIn(x.slotCornerRadius, 0, 200) &&
     isRecord(x.slotBorder) &&
     isStr(x.slotBorder.color) &&
     isPadding(x.slotBorder.width) &&
@@ -160,11 +165,12 @@ function validateFrame(x: unknown): x is FrameDesign {
 }
 
 function validateElement(x: unknown): x is DesignElement {
-  if (!isRecord(x) || !isStr(x.id) || !oneOf(ELEMENT_TYPES, x.type)) return false
+  if (!isRecord(x) || !isStr(x.id) || x.id === '' || !oneOf(ELEMENT_TYPES, x.type)) return false
   if (
-    !isNum(x.x) || !isNum(x.y) || !isNum(x.width) || !isNum(x.height) ||
-    !isNum(x.rotation) || !isNum(x.zIndex) || typeof x.locked !== 'boolean' ||
-    !isRecord(x.props)
+    !isNumIn(x.x, -10000, 10000) || !isNumIn(x.y, -10000, 10000) ||
+    !isDimension(x.width) || !isDimension(x.height) ||
+    !isNumIn(x.rotation, 0, 360) || !isInt(x.zIndex, 0, 10000) ||
+    typeof x.locked !== 'boolean' || !isRecord(x.props)
   ) {
     return false
   }
@@ -172,7 +178,8 @@ function validateElement(x: unknown): x is DesignElement {
   switch (x.type) {
     case 'text':
       return (
-        isStr(props.text) && isStr(props.font) && isNum(props.size) && isStr(props.color) &&
+        isStr(props.text) && props.text.length <= 500 &&
+        isStr(props.font) && isNum(props.size) && isStr(props.color) &&
         isNum(props.weight) && oneOf(ALIGNS, props.align) && isNum(props.letterSpacing) &&
         (props.outline === null ||
           (isRecord(props.outline) && isNum(props.outline.width) && isStr(props.outline.color))) &&
@@ -196,17 +203,26 @@ function validateElement(x: unknown): x is DesignElement {
   }
 }
 
+function validateElements(x: unknown): x is DesignElement[] {
+  if (!Array.isArray(x)) return false
+  const ids = new Set<string>()
+  for (const element of x) {
+    if (!validateElement(element) || ids.has(element.id)) return false
+    ids.add(element.id)
+  }
+  return true
+}
+
 function validateDesign(x: unknown): x is StripDesign {
   return (
     isRecord(x) &&
-    isNum(x.canvasWidth) && x.canvasWidth > 0 &&
-    isNum(x.canvasHeight) && x.canvasHeight > 0 &&
-    isStr(x.footerText) &&
+    isInt(x.canvasWidth, 200, 4000) &&
+    isInt(x.canvasHeight, 200, 4000) &&
+    isStr(x.footerText) && x.footerText.length <= 200 &&
     typeof x.dateStamp === 'boolean' &&
     validateBackground(x.background) &&
     validateFrame(x.frame) &&
-    Array.isArray(x.elements) &&
-    x.elements.every(validateElement)
+    validateElements(x.elements)
   )
 }
 
