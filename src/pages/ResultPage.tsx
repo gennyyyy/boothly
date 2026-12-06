@@ -1,31 +1,53 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { BRAND } from '../config/brand.ts'
+import { ExportPanel } from '../features/result/ExportPanel.tsx'
+import { QuickEditPanel } from '../features/result/QuickEditPanel.tsx'
+import { ResultPreview } from '../features/result/ResultPreview.tsx'
+import { secondaryButton } from '../features/camera/styles.ts'
 import { useBoothStore } from '../store/boothStore.ts'
 
 export function ResultPage() {
-  const photos = useBoothStore((state) => state.photos)
+  const setPhotos = useBoothStore((state) => state.setPhotos)
+  const setBoothStep = useBoothStore((state) => state.setBoothStep)
+  const navigate = useNavigate()
+
+  const retake = (): void => {
+    setBoothStep('review')
+    navigate('/booth')
+  }
+
+  const startOver = (): void => {
+    setPhotos([])
+    navigate('/')
+  }
 
   return (
-    <section className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Your strip</h1>
-      <p className="text-gray-600">
-        {photos.length} photo{photos.length === 1 ? '' : 's'} captured.
-      </p>
+    <article className="space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">Your strip</h1>
+        <p className="text-gray-600">
+          Adjust the look, then download it. Everything happens on this device.
+        </p>
+      </header>
 
-      <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500">
-        Live preview, quick edits, download, and print sheet mount here.
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <ResultPreview />
+        <div className="space-y-4">
+          <ExportPanel />
+          <QuickEditPanel />
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-4 text-sm font-medium">
-        <Link to="/booth" className="underline">
-          Back to the booth
-        </Link>
-        <Link to="/" className="underline">
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={secondaryButton} onClick={retake}>
+          Retake photos
+        </button>
+        <button type="button" className={secondaryButton} onClick={startOver}>
           Start over
-        </Link>
+        </button>
       </div>
 
       <p className="text-sm text-gray-500">{BRAND.privacyNote}</p>
-    </section>
+    </article>
   )
 }
