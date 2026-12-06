@@ -24,7 +24,7 @@ export function HomePage() {
     <div className="space-y-10">
       <section
         aria-labelledby="home-heading"
-        className="rounded-3xl border border-line bg-surface px-5 py-8 sm:px-10 sm:py-12"
+        className="rounded-2xl border border-line bg-raised px-5 py-8 shadow-soft sm:px-10 sm:py-12"
       >
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end lg:gap-12">
           <div>
@@ -52,8 +52,8 @@ export function HomePage() {
                 Design your own
               </Link>
             </div>
-            <p className="text-sm text-ink-soft">Starts with {startsWith}. Change it any time.</p>
-            <p className="text-sm text-ink-soft">{BRAND.privacyNote}</p>
+            <p className="text-sm text-ink-muted">Starts with {startsWith}. Change it any time.</p>
+            <p className="text-sm text-ink-muted">{BRAND.privacyNote}</p>
           </div>
         </div>
       </section>

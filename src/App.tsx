@@ -15,8 +15,8 @@ import { useBoothStore } from './store/boothStore.ts'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }): string =>
   isActive
-    ? 'rounded-lg bg-accent px-2.5 py-1.5 font-semibold text-accent-ink'
-    : 'rounded-lg px-2.5 py-1.5 text-ink-muted transition-colors hover:bg-raised hover:text-ink'
+    ? 'rounded-full bg-primary px-3 py-1.5 font-semibold text-primary-ink'
+    : 'rounded-full px-3 py-1.5 text-ink-muted transition-colors hover:bg-raised hover:text-ink'
 
 function RequirePhotos({ children }: { children: ReactNode }) {
   const hasPhotos = useBoothStore((state) => state.photos.length > 0)
@@ -75,7 +75,7 @@ function AppShell() {
           event.preventDefault()
           skipToContent()
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink"
       >
         Skip to content
       </a>
@@ -84,7 +84,7 @@ function AppShell() {
         <div
           className={`mx-auto flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 ${shellWidth}`}
         >
-          <Link to="/" className="rounded-lg py-1">
+          <Link to="/" className="rounded-full py-1">
             <Logo className="inline-flex items-center gap-2 font-display text-lg font-semibold tracking-tight" />
           </Link>
 

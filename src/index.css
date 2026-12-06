@@ -7,46 +7,54 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fredoka", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Light palette is the default; the `.dark` block below flips the same tokens. */
-  --color-page: #fff8f6;
+  /* Sweet & cozy — light palette. The `.dark` block below flips the same tokens. */
+  --color-page: #fff4f7;
   --color-surface: #ffffff;
-  --color-raised: #f6efec;
-  --color-sunken: #f8f1ee;
-  --color-ink: #1c1917;
-  --color-ink-muted: #57534e;
-  --color-ink-soft: #6f6862;
-  --color-line: #ede3de;
-  --color-line-strong: #9a908a; /* 3:1 on surface — input/button outlines must be visible */
-  --color-accent: #e11d48;
-  --color-accent-strong: #be123c;
-  --color-accent-soft: #ffe4e8;
+  --color-raised: #ffe6ee;
+  --color-sunken: #fbeaf0;
+  --color-ink: #3f2630;
+  --color-ink-muted: #845c6b; /* tuned from #8a6170 so hints still pass AA on raised */
+  --color-ink-soft: #8a6170;
+  --color-line: #f5cbd8;
+  --color-line-strong: #b87c90; /* 3:1 on surface — input/button outlines must be visible */
+  --color-primary: #f7bfd2; /* soft pink, e.g. active nav pill */
+  --color-primary-ink: #3f2630;
+  --color-accent: #c81e4a; /* action red */
+  --color-accent-hover: #a91539;
+  --color-accent-soft: #ffe6ee;
   --color-accent-ink: #ffffff;
-  --color-focus: #e11d48;
-  --color-danger: #b91c1c;
-  --color-danger-surface: #fef2f2;
-  --color-danger-line: #fecaca;
-  --color-ok: #047857;
+  --color-focus: #c81e4a;
+  --color-danger: #b01742;
+  --color-danger-surface: #fff0f3;
+  --color-danger-line: #f7c6d2;
+  --color-ok: #1f6e52;
+  --color-shadow: rgb(200 30 74 / 0.16);
+
+  --shadow-soft: 0 18px 40px -28px var(--color-shadow);
 }
 
 .dark {
-  --color-page: #121016;
-  --color-surface: #1c1a24;
-  --color-raised: #262433;
-  --color-sunken: #17151f;
-  --color-ink: #f4f2f8;
-  --color-ink-muted: #b9b4c9;
-  --color-ink-soft: #9d97ae;
-  --color-line: #302d3d;
-  --color-line-strong: #6b6780; /* 3:1 on surface — input/button outlines must be visible */
-  --color-accent: #e11d48;
-  --color-accent-strong: #be123c;
-  --color-accent-soft: #3b1119;
-  --color-accent-ink: #ffffff;
-  --color-focus: #fb7185;
-  --color-danger: #fda4af;
-  --color-danger-surface: #3a1119;
-  --color-danger-line: #7f1d32;
-  --color-ok: #6ee7b7;
+  --color-page: #221318;
+  --color-surface: #2c1a21;
+  --color-raised: #39222b;
+  --color-sunken: #1e1116;
+  --color-ink: #fce9f0;
+  --color-ink-muted: #cfa6b4;
+  --color-ink-soft: #b98e9d;
+  --color-line: #4b2e39;
+  --color-line-strong: #8a6373; /* 3:1 on surface */
+  --color-primary: #f4a9c0;
+  --color-primary-ink: #2c1a21;
+  --color-accent: #f4a9c0; /* dark action = soft pink with dark ink (8.8:1) */
+  --color-accent-hover: #f9c3d3;
+  --color-accent-soft: #4a2733;
+  --color-accent-ink: #2c1a21;
+  --color-focus: #f4a9c0;
+  --color-danger: #ff9db4;
+  --color-danger-surface: #3e1b25;
+  --color-danger-line: #6e2a3c;
+  --color-ok: #9ce5c8;
+  --color-shadow: rgb(0 0 0 / 0.5);
 }
 
 :root {
@@ -67,6 +75,12 @@ body {
   background-color: var(--color-page);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Display face for headings the app owns and the ones feature panels render. */
+h1,
+h2 {
+  font-family: var(--font-display);
 }
 
 /* One focus indicator for every control, including those styled inside feature modules. */
@@ -99,87 +113,114 @@ main:focus-visible {
  * (`features/**` is owned elsewhere and only uses Tailwind's literal light classes).
  * These rules are unlayered, so they win over `@layer utilities`; delete a rule as
  * its owner adopts `dark:` variants. ponytail: class-name repaint, not a second design system.
- * Order matters: the accent remap sits last so it beats the dark surfaces below.
+ * Most rules are theme-agnostic because the tokens flip; only the white flash needs `.dark`.
  */
 
-.dark .bg-white {
+/* Surfaces */
+.bg-white {
   background-color: var(--color-surface);
 }
 /* The shutter flash is a flash: it must stay white in both themes. */
 .dark [aria-hidden='true'].bg-white {
   background-color: #ffffff;
 }
-.dark .bg-gray-50,
-.dark .bg-gray-100 {
+.bg-gray-50,
+.bg-gray-100 {
   background-color: var(--color-sunken);
 }
-.dark .hover\:bg-gray-50:hover:not([aria-pressed='true']),
-.dark .hover\:bg-gray-100:hover:not([aria-pressed='true']) {
+.hover\:bg-gray-50:hover:not([aria-pressed='true']),
+.hover\:bg-gray-100:hover:not([aria-pressed='true']) {
   background-color: var(--color-raised);
 }
-.dark .aria-pressed\:bg-gray-100[aria-pressed='true'] {
+.aria-pressed\:bg-gray-100[aria-pressed='true'] {
   background-color: var(--color-raised);
-}
-.dark .border-gray-200 {
-  border-color: var(--color-line);
-}
-.dark .border-gray-500 {
-  border-color: var(--color-ink-soft);
-}
-.dark .ring-gray-200,
-.dark .ring-gray-300 {
-  --tw-ring-color: var(--color-line);
-}
-.dark .text-gray-400,
-.dark .text-gray-500 {
-  color: var(--color-ink-soft);
-}
-.dark .text-gray-600,
-.dark .text-gray-700 {
-  color: var(--color-ink-muted);
-}
-.dark .text-gray-800,
-.dark .text-gray-900 {
-  color: var(--color-ink);
-}
-.dark .text-red-600,
-.dark .text-red-700,
-.dark .text-red-800 {
-  color: var(--color-danger);
-}
-.dark .text-emerald-700 {
-  color: var(--color-ok);
-}
-.dark .bg-red-50,
-.dark .hover\:bg-red-50:hover {
-  background-color: var(--color-danger-surface);
-}
-.dark .border-red-200 {
-  border-color: var(--color-danger-line);
-}
-.dark .bg-sky-50 {
-  background-color: #0f2231;
-}
-.dark .peer:checked ~ .peer-checked\:text-gray-900 {
-  color: var(--color-ink);
-}
-.dark .peer:focus-visible ~ .peer-focus-visible\:outline-gray-900 {
-  outline-color: var(--color-focus);
 }
 
-/* Accent remap, last on purpose: it must beat the dark surface/text rules above. */
+/* Ink and lines */
+.text-gray-400,
+.text-gray-500 {
+  color: var(--color-ink-soft);
+}
+.text-gray-600,
+.text-gray-700 {
+  color: var(--color-ink-muted);
+}
+.text-gray-800,
+.text-gray-900 {
+  color: var(--color-ink);
+}
+.border-gray-200 {
+  border-color: var(--color-line);
+}
+.border-gray-300 {
+  border-color: var(--color-line-strong);
+}
+.border-gray-500 {
+  border-color: var(--color-line-strong);
+}
+.ring-gray-200,
+.ring-gray-300 {
+  --tw-ring-color: var(--color-line);
+}
+.peer:checked ~ .peer-checked\:text-gray-900 {
+  color: var(--color-ink);
+}
+
+/* Status colors */
+.text-red-600,
+.text-red-700,
+.text-red-800 {
+  color: var(--color-danger);
+}
+.text-emerald-700 {
+  color: var(--color-ok);
+}
+.bg-red-50,
+.hover\:bg-red-50:hover {
+  background-color: var(--color-danger-surface);
+}
+.border-red-200 {
+  border-color: var(--color-danger-line);
+}
+
+/* Designer selection tint in the layers panel (canvas handles keep their own color). */
+.bg-sky-50 {
+  background-color: var(--color-raised);
+}
+.border-sky-400 {
+  border-color: var(--color-primary);
+}
+.peer:focus-visible ~ .peer-focus-visible\:outline-gray-900,
+.focus-visible\:outline-gray-900:focus-visible {
+  outline-color: var(--color-focus);
+}
+.peer:focus-visible ~ .peer-focus-visible\:ring-gray-500 {
+  --tw-ring-color: var(--color-focus);
+}
+
+/* Soft pink-tinted shadows instead of the default gray. */
+.shadow-sm,
+.shadow-md,
+.shadow-lg,
+.shadow-xl {
+  --tw-shadow-color: var(--color-shadow);
+}
+
+/* Accent remap, last on purpose: it must beat the surface/text rules above. */
 .bg-gray-900 {
   background-color: var(--color-accent);
+  border-radius: 9999px; /* feature primary buttons become pills like the app chrome */
+}
+/* Feature primary buttons pair bg-gray-900 with text-white; the token keeps the text readable in both themes. */
+.bg-gray-900.text-white {
+  color: var(--color-accent-ink);
 }
 .hover\:bg-gray-700:hover {
-  background-color: var(--color-accent-strong);
+  background-color: var(--color-accent-hover);
 }
 .accent-gray-900,
 .accent-sky-600 {
   accent-color: var(--color-accent);
-}
-.focus-visible\:outline-gray-900:focus-visible {
-  outline-color: var(--color-focus);
 }
 .aria-pressed\:bg-gray-900[aria-pressed='true'] {
   background-color: var(--color-accent);
@@ -188,11 +229,8 @@ main:focus-visible {
   border-color: var(--color-accent);
 }
 .aria-pressed\:text-white[aria-pressed='true'] {
-  color: #ffffff;
+  color: var(--color-accent-ink);
 }
 .peer:checked ~ .peer-checked\:ring-gray-900 {
   --tw-ring-color: var(--color-accent);
-}
-.border-gray-300 {
-  border-color: var(--color-line-strong);
 }

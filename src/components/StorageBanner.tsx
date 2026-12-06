@@ -20,7 +20,7 @@ export function StorageBanner() {
         <button
           type="button"
           onClick={() => setStorageError(null)}
-          className="min-h-11 rounded-lg border border-danger-line px-3 text-xs font-semibold hover:bg-raised"
+          className="min-h-11 rounded-full border border-danger-line px-3 text-xs font-semibold hover:bg-raised"
         >
           Dismiss
         </button>

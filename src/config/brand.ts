@@ -11,7 +11,7 @@ export const BRAND = {
   previousStoragePrefixes: [] as string[], // old prefixes migrated at boot after a rename
   exportFilePrefix: 'boothly',
   privacyNote: 'Photos never leave your device.',
-  themeColor: '#111827', // placeholder until design confirms
+  themeColor: '#FFF4F7', // matches --color-page (light) for browser chrome + manifest
 } as const
 
 export const storageKey = (key: string): string => `${BRAND.storagePrefix}:${key}`

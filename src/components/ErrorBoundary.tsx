@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div
         role="alert"
-        className="mx-auto max-w-xl space-y-4 rounded-2xl border border-danger-line bg-danger-surface p-6 text-ink"
+        className="mx-auto max-w-xl space-y-4 rounded-2xl border border-danger-line bg-danger-surface p-6 text-ink shadow-soft"
       >
         <h1 className="font-display text-2xl tracking-tight">Something went wrong on this screen.</h1>
         <p className="text-sm text-ink-muted">

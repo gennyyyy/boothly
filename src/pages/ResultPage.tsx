@@ -50,7 +50,7 @@ export function ResultPage() {
         </div>
       </div>
 
-      <p className="rounded-xl border border-line bg-surface p-4 text-sm text-ink-muted">
+      <p className="rounded-2xl border border-line bg-raised p-4 text-sm text-ink-muted">
         This session is temporary: refreshing the page clears your photos. Save a template in the
         design maker if you want to keep a look for next time.
       </p>

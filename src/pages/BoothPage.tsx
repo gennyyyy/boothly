@@ -66,7 +66,7 @@ export function BoothPage() {
           </h1>
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-muted underline underline-offset-2 transition-colors hover:text-ink"
+            className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-ink-muted underline underline-offset-2 transition-colors hover:bg-raised hover:text-ink"
           >
             Leave booth
           </Link>

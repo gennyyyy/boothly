@@ -80,7 +80,7 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setSetting('theme', next)}
       aria-label={`Theme: ${LABELS[current]}. Switch to ${LABELS[next]}.`}
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-raised"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-raised"
     >
       <Icon />
       <span className="hidden sm:inline">{LABELS[current]}</span>

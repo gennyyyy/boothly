@@ -148,7 +148,7 @@ export function DesignerPage() {
           <li>
             <Link
               to="/"
-              className="rounded-sm underline underline-offset-2 transition-colors hover:text-ink"
+              className="rounded-full px-1 underline underline-offset-2 transition-colors hover:bg-raised hover:text-ink"
             >
               Home
             </Link>
