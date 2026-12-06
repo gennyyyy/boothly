@@ -164,6 +164,8 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 
 ### Task 2: Vite brand injection — index.html tokens, meta/OG tags, manifest
 
+**Status note (2026-12-07):** Done. Two deviations: (a) the import is `'./src/config/brand.ts'` with explicit extension — `tsc -b` rejects the planned extensionless specifier with TS2835 (`module: nodenext` ESM requires extensions); `allowImportingTsExtensions` is already enabled in `tsconfig.node.json`, and Vite's config loader resolves it; (b) dev-server check ran on Vite's automatic fallback port **5174** because 5173 was already held by an unrelated app (left running, untouched per dev-server rules); the server started for the check was stopped. `dist/index.html` title `Boothly`, zero `{{brand}}` left, all six tags present; `dist/manifest.webmanifest` correct; `npm test` 8/8, `npm run lint` clean.
+
 **Files:**
 - Modify: `vite.config.ts` (add inline `brandPlugin()`; ~40 lines, no new deps)
 - Modify: `index.html` (title → `{{brand}}`; nothing else removed)
@@ -172,8 +174,8 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 - Consumes: `BRAND` from `./src/config/brand` (extensionless import — Vite's config loader bundles it; `tsc -b` type-checks via `tsconfig.node.json`).
 - Produces: served/built HTML with resolved brand values; `/manifest.webmanifest` served in dev, emitted in build. Later tasks verify against `dist/` artifacts.
 
-- [ ] **Step 1: Update `index.html`:** `<title>{{brand}}</title>` (the ONLY token; all other tags are injected programmatically so they can't drift).
-- [ ] **Step 2: Add `brandPlugin()` to `vite.config.ts`** with exactly these hooks:
+- [x] **Step 1: Update `index.html`:** `<title>{{brand}}</title>` (the ONLY token; all other tags are injected programmatically so they can't drift).
+- [x] **Step 2: Add `brandPlugin()` to `vite.config.ts`** with exactly these hooks:
 
 ```ts
 // Inside defineConfig plugins array, after react()/babel():
@@ -205,9 +207,9 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 ```
 
   with a `manifestJson()` helper in the same file returning `JSON.stringify({ name: BRAND.name, short_name: BRAND.shortName, description: BRAND.tagline, start_url: '/', display: 'standalone', background_color: BRAND.themeColor, theme_color: BRAND.themeColor, icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }] }, null, 2)`. Constraint note: BRAND string values must stay free of `"` / `<` characters while this naive injection is in place (they are editor-controlled constants; add escaping only if values ever become user-editable).
-- [ ] **Step 3: Verify build artifacts.** Run: `npm run build`, then inspect `dist/index.html` and `dist/manifest.webmanifest`. Expected: title equals `Boothly` (no `{{brand}}` anywhere); the six injected tags present with BRAND values; manifest contains `Boothly`, `#111827` twice; no hand-written brand strings in the committed `index.html` beyond the `{{brand}}` token.
-- [ ] **Step 4: Verify dev serving.** Start `npm run dev` (reuse a running server per global dev-server rules; port 5173 unless configured). Run: `curl.exe -s http://localhost:5173/manifest.webmanifest`. Expected: HTTP 200, JSON containing the name. Stop only servers started for this check.
-- [ ] **Step 5: Commit.** `git commit -am "feat: build-time brand injection for index.html and web manifest"`
+- [x] **Step 3: Verify build artifacts.** Run: `npm run build`, then inspect `dist/index.html` and `dist/manifest.webmanifest`. Expected: title equals `Boothly` (no `{{brand}}` anywhere); the six injected tags present with BRAND values; manifest contains `Boothly`, `#111827` twice; no hand-written brand strings in the committed `index.html` beyond the `{{brand}}` token.
+- [x] **Step 4: Verify dev serving.** Start `npm run dev` (reuse a running server per global dev-server rules; port 5173 unless configured). Run: `curl.exe -s http://localhost:5173/manifest.webmanifest`. Expected: HTTP 200, JSON containing the name. Stop only servers started for this check.
+- [x] **Step 5: Commit.** `git commit -am "feat: build-time brand injection for index.html and web manifest"`
 
 > Owner: Architect (build infra). Dispatch to `fullstack-developer` if Architect isn't executing directly.
 
