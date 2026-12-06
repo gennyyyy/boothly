@@ -1,34 +1,43 @@
-import type { DesignElement, LayoutConfig, LayoutType, StripDesign } from '../types/design.ts'
+import { footerMetrics } from './geometry.ts'
+import type { Rect } from './geometry.ts'
+import type { DesignElement, LayoutConfig, LayoutType, SlotBorder, StripDesign } from '../types/design.ts'
 
 /** Bottom band reserved for a polaroid caption, in design-space px. */
 export const POLAROID_CAPTION_SPACE = 96
 
-const NO_BORDER = { color: '#111827', width: 0, style: 'none' } as const
+const NO_BORDER: SlotBorder = { color: '#111827', width: 0, style: 'none' }
 
+const border = (): SlotBorder => ({ ...NO_BORDER })
+
+/**
+ * Preset geometry. Slot aspect ratios are picked so the preset fills a typical canvas:
+ * a 2×6 strip (600×1800) gives four 4:3 slots edge to edge, a 4×6 postcard fits
+ * square 2×2 / 2×3 grids exactly.
+ */
 export const LAYOUT_PRESETS: Record<LayoutType, LayoutConfig> = {
   vertical: {
     type: 'vertical', columns: 1, rows: 4, gap: 8, padding: 16,
-    slotAspectRatio: 0.75, slotCornerRadius: 0, slotBorder: { ...NO_BORDER },
+    slotAspectRatio: 4 / 3, slotCornerRadius: 0, slotBorder: border(),
   },
   horizontal: {
     type: 'horizontal', columns: 4, rows: 1, gap: 8, padding: 16,
-    slotAspectRatio: 0.75, slotCornerRadius: 0, slotBorder: { ...NO_BORDER },
+    slotAspectRatio: 4 / 3, slotCornerRadius: 0, slotBorder: border(),
   },
   'grid-2x2': {
     type: 'grid-2x2', columns: 2, rows: 2, gap: 12, padding: 20,
-    slotAspectRatio: 0.75, slotCornerRadius: 12, slotBorder: { ...NO_BORDER },
+    slotAspectRatio: 1, slotCornerRadius: 12, slotBorder: border(),
   },
   'grid-2x3': {
     type: 'grid-2x3', columns: 2, rows: 3, gap: 10, padding: 18,
-    slotAspectRatio: 0.75, slotCornerRadius: 12, slotBorder: { ...NO_BORDER },
+    slotAspectRatio: 1, slotCornerRadius: 12, slotBorder: border(),
   },
   polaroid: {
     type: 'polaroid', columns: 1, rows: 1, gap: 0, padding: 24,
-    slotAspectRatio: 1, slotCornerRadius: 0, slotBorder: { ...NO_BORDER },
+    slotAspectRatio: 1, slotCornerRadius: 0, slotBorder: border(),
   },
   custom: {
     type: 'custom', columns: 2, rows: 2, gap: 12, padding: 16,
-    slotAspectRatio: 0.75, slotCornerRadius: 0, slotBorder: { ...NO_BORDER },
+    slotAspectRatio: 0.75, slotCornerRadius: 0, slotBorder: border(),
   },
 }
 
@@ -51,51 +60,96 @@ export function suggestedPhotoCount(layout: LayoutConfig): number {
 }
 
 /**
- * Regenerates the `photoSlot` elements so there are exactly `photoCount` of them,
- * laid out row-major (reading order: sort by y, then x) and fitted inside the
- * canvas minus padding. Every non-slot element is preserved untouched.
+ * Position of slot `index` inside a fitted uniform grid. Slots are row-major.
+ * Pure arithmetic — `syncSlots` and the designer overlay can share it.
  */
-export function syncSlots(design: StripDesign, layout: LayoutConfig, photoCount: number): StripDesign {
+export function slotRect(
+  index: number,
+  columns: number,
+  slotWidth: number,
+  slotHeight: number,
+  gap: number,
+  originX: number,
+  originY: number,
+): Rect {
+  const safeColumns = Math.max(1, Math.floor(columns) || 1)
+  const row = Math.floor(index / safeColumns)
+  const column = index % safeColumns
+  return {
+    x: Math.round(originX + column * (slotWidth + gap)),
+    y: Math.round(originY + row * (slotHeight + gap)),
+    width: Math.round(slotWidth),
+    height: Math.round(slotHeight),
+  }
+}
+
+/**
+ * Fits `photoCount` slots into the canvas: width-first, then shrunk on height when the
+ * grid would overflow, centered in the free area. Rows grow when the count exceeds the
+ * layout's cell count (custom 2×2 with 6 photos → 3 rows), and shrink when it is lower.
+ * A footer/date band is kept clear so the compositor never paints text over a photo.
+ */
+export function slotRects(design: StripDesign, layout: LayoutConfig, photoCount: number): Rect[] {
   const count = clampPhotoCount(photoCount)
-  const columns = Math.max(1, Math.floor(layout.columns))
-  const rows = Math.max(1, Math.floor(layout.rows))
+  const columns = Math.max(1, Math.floor(layout.columns) || 1)
+  const usedColumns = Math.min(columns, count)
+  const rows = Math.max(1, Math.ceil(count / columns))
+  const gap = Math.max(0, Number.isFinite(layout.gap) ? layout.gap : 0)
+  const padding = Math.max(0, Number.isFinite(layout.padding) ? layout.padding : 0)
   const captionSpace = layout.type === 'polaroid' ? POLAROID_CAPTION_SPACE : 0
 
-  const availableWidth = Math.max(1, design.canvasWidth - layout.padding * 2)
-  const availableHeight = Math.max(1, design.canvasHeight - layout.padding * 2 - captionSpace)
-  const aspect = layout.slotAspectRatio > 0 ? layout.slotAspectRatio : 1
+  const hasFooter = design.footerText.trim().length > 0
+  const footerSpace = footerMetrics(
+    design.canvasWidth,
+    design.canvasHeight,
+    padding,
+    hasFooter,
+    design.dateStamp,
+  ).clearance
+  const bottomInset = Math.max(padding, footerSpace - captionSpace)
 
-  // Fit the grid on width first, then shrink (keeping the aspect ratio) if height overflows.
-  let slotWidth = Math.max(1, (availableWidth - layout.gap * (columns - 1)) / columns)
+  const availableWidth = Math.max(1, design.canvasWidth - padding * 2)
+  const availableHeight = Math.max(1, design.canvasHeight - padding - bottomInset - captionSpace)
+  const aspect =
+    Number.isFinite(layout.slotAspectRatio) && layout.slotAspectRatio > 0
+      ? layout.slotAspectRatio
+      : 1
+
+  let slotWidth = (availableWidth - gap * (usedColumns - 1)) / usedColumns
   let slotHeight = slotWidth / aspect
-  const maxSlotHeight = (availableHeight - layout.gap * (rows - 1)) / rows
+  const maxSlotHeight = (availableHeight - gap * (rows - 1)) / rows
   if (slotHeight > maxSlotHeight) {
-    slotHeight = Math.max(1, maxSlotHeight)
+    slotHeight = maxSlotHeight
     slotWidth = slotHeight * aspect
   }
+  slotWidth = Math.max(1, slotWidth)
+  slotHeight = Math.max(1, slotHeight)
 
-  const contentWidth = slotWidth * columns + layout.gap * (columns - 1)
-  const contentHeight = slotHeight * rows + layout.gap * (rows - 1)
+  const contentWidth = slotWidth * usedColumns + gap * (usedColumns - 1)
+  const contentHeight = slotHeight * rows + gap * (rows - 1)
   const originX = (design.canvasWidth - contentWidth) / 2
-  const originY = layout.padding + Math.max(0, (availableHeight - contentHeight) / 2)
+  const originY = padding + Math.max(0, (availableHeight - contentHeight) / 2)
 
-  const slots: DesignElement[] = []
-  for (let i = 0; i < count; i += 1) {
-    const row = Math.floor(i / columns)
-    const column = i % columns
-    slots.push({
-      id: `slot-${i}`,
-      type: 'photoSlot',
-      x: Math.round(originX + column * (slotWidth + layout.gap)),
-      y: Math.round(originY + row * (slotHeight + layout.gap)),
-      width: Math.round(slotWidth),
-      height: Math.round(slotHeight),
-      rotation: 0,
-      zIndex: i,
-      locked: false,
-      props: { offsetX: 0, offsetY: 0, zoom: 1 },
-    })
-  }
+  return Array.from({ length: count }, (_, index) =>
+    slotRect(index, columns, slotWidth, slotHeight, gap, originX, originY),
+  )
+}
+
+/**
+ * Regenerates the `photoSlot` elements so there are exactly `photoCount` of them,
+ * laid out row-major (reading order: sort by y, then x) and fitted inside the
+ * canvas. Every non-slot element is preserved untouched.
+ */
+export function syncSlots(design: StripDesign, layout: LayoutConfig, photoCount: number): StripDesign {
+  const slots: DesignElement[] = slotRects(design, layout, photoCount).map((rect, index) => ({
+    id: `slot-${index}`,
+    type: 'photoSlot',
+    ...rect,
+    rotation: 0,
+    zIndex: index,
+    locked: false,
+    props: { offsetX: 0, offsetY: 0, zoom: 1 },
+  }))
 
   return {
     ...design,

@@ -1,0 +1,95 @@
+import { resolveBrandTokens } from '../config/brand.ts'
+import { drawBackground } from './compositor/background.ts'
+import { drawElement } from './compositor/elements.ts'
+import { drawFrame } from './compositor/frame.ts'
+import { footerMetrics, formatDateStamp, normalizeScale } from './geometry.ts'
+import type { LayoutConfig, StripDesign } from '../types/design.ts'
+
+/**
+ * The single renderer (ADR-0002): pure design + layout + photos → canvas.
+ *
+ * Draw order: background → frame → elements (zIndex asc, then array order) → footer
+ * text → date stamp. Everything is drawn in design space after `ctx.scale(scale)`, so
+ * preview (1x) and export (2–3x) share one geometry path.
+ *
+ * Photos map to the i-th `photoSlot` in reading order (sort by y, then x); a missing
+ * photo draws the slot placeholder instead.
+ *
+ * Callers must preload assets before the final render:
+ * `await document.fonts.ready` and `await preloadDesignImages(design)` — `render()`
+ * itself is synchronous and only draws images already in the cache.
+ */
+export function render(
+  design: StripDesign,
+  layout: LayoutConfig,
+  photos: (ImageBitmap | null)[],
+  opts: { scale?: number } = {},
+): HTMLCanvasElement {
+  const scale = normalizeScale(opts.scale)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(design.canvasWidth * scale))
+  canvas.height = Math.max(1, Math.round(design.canvasHeight * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('2d canvas context unavailable')
+
+  ctx.scale(scale, scale)
+  ctx.imageSmoothingQuality = 'high'
+
+  drawBackground(ctx, design)
+  drawFrame(ctx, design)
+
+  const photoBySlot = new Map<string, ImageBitmap | null>()
+  design.elements
+    .filter((element) => element.type === 'photoSlot')
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .forEach((slot, index) => photoBySlot.set(slot.id, photos[index] ?? null))
+
+  const ordered = design.elements
+    .map((element, order) => ({ element, order }))
+    .sort((a, b) => a.element.zIndex - b.element.zIndex || a.order - b.order)
+
+  for (const { element } of ordered) {
+    const photo = element.type === 'photoSlot' ? (photoBySlot.get(element.id) ?? null) : null
+    drawElement(ctx, element, layout, photo)
+  }
+
+  drawFooter(ctx, design, layout)
+  return canvas
+}
+
+function drawFooter(
+  ctx: CanvasRenderingContext2D,
+  design: StripDesign,
+  layout: LayoutConfig,
+): void {
+  const footer = resolveBrandTokens(design.footerText).trim()
+  const hasFooter = footer.length > 0
+  if (!hasFooter && !design.dateStamp) return
+
+  const metrics = footerMetrics(
+    design.canvasWidth,
+    design.canvasHeight,
+    layout.padding,
+    hasFooter,
+    design.dateStamp,
+  )
+  const centerX = design.canvasWidth / 2
+  const maxWidth = design.canvasWidth * 0.9
+
+  ctx.save()
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+
+  if (hasFooter) {
+    ctx.fillStyle = '#111827'
+    ctx.font = `600 ${metrics.fontSize}px sans-serif`
+    ctx.fillText(footer, centerX, metrics.footerBaseline, maxWidth)
+  }
+  if (design.dateStamp) {
+    ctx.fillStyle = '#6b7280'
+    ctx.font = `${metrics.dateSize}px sans-serif`
+    ctx.fillText(formatDateStamp(), centerX, metrics.dateBaseline, maxWidth)
+  }
+
+  ctx.restore()
+}
