@@ -66,19 +66,23 @@ Failure modes the spec implies but no single task's happy path exercises — eac
 
 ### Task 0: Consolidate app into project root + git init
 
+**Status note (2026-12-07):** The app that was expected in `boothly\boothly\` was already gone when this task ran — the root held only the stray outer `package.json`/`package-lock.json`/`node_modules/` and `docs/`. With user approval, the same-day `npm create vite` output was **recreated with the official generator** instead of moved. Later tasks are unaffected: they only depend on the root layout in the Directory blueprint.
+
 **Files:**
-- Move (no edits): everything from `boothly\boothly\` → project root (`src/`, `public/`, `index.html`, `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `.gitignore`, `README.md`, `package.json`, `package-lock.json`, `node_modules/`)
-- Delete: stray root `package.json` + `package-lock.json` + `node_modules/` (outer ones contain only a bare `vite` install — overwritten/replaced by the moved app's files)
-- Delete: empty `boothly\boothly\` folder after the move
+- Recreate: stock `react-ts` scaffold via `npm create vite@latest` (temp dir named `boothly`), then copy all contents — including `.gitignore` — to the project root (`docs/` never touched).
+- Delete: stray root `package.json` + `package-lock.json` + `node_modules/` (outer ones contained only a bare `vite` install).
+- Delete: the temporary scaffold directory after copying.
 
 **Interfaces:**
 - Produces: the project layout in the Directory blueprint above; all later tasks assume root-relative paths.
+- Generator snapshot (create-vite v9.4.0): `react@19.3.1`, `react-dom@19.3.1`, `vite@8.4.1`, `typescript@7.0.2`, `@vitejs/plugin-react@6.3.1`, `oxlint@1.96.0`. The current template ships `.oxlintrc.json` (not `eslint.config.js`; `lint` runs `oxlint`) and **no React Compiler / `@rolldown/plugin-babel`** — `vite.config.ts` is the stock `react()` plugin, so Tasks 2+ must not assume a babel plugin in the chain.
 
-- [ ] **Step 1: Move the app up.** With PowerShell, from `E:\code_ni_hans\boothly`: move each app item from `boothly\boothly\` to the root, letting the app's `package.json`/`package-lock.json` overwrite the stray outer ones. Move `node_modules` from inside `boothly\boothly` up as well.
-- [ ] **Step 2: Remove the now-empty nested folder and verify nothing else was lost** (`Get-ChildItem` shows the blueprint layout at root; `boothly\` subfolder gone).
-- [ ] **Step 3: Verify the app still builds from root.** Run: `npm run build`. Expected: `tsc -b && vite build` succeeds, `dist/` produced at root.
-- [ ] **Step 4: git init.** Run: `git init`, then `git add -A && git commit -m "chore: consolidate app at project root"`. Confirm `.gitignore` covers `node_modules/` and `dist/` (stock Vite template does; add lines if missing).
-- [ ] **Step 5: Do NOT proceed to Task 1 unless `npm run build` and the commit both succeeded.**
+- [x] **Step 1: Scaffold the replacement app.** From the approved temp root, run non-interactively: `npm create --yes vite@latest boothly -- --template react-ts` (folder named `boothly` so the generated `package.json` name and `index.html` title are `boothly`).
+- [x] **Step 2: Remove the stray root artifacts** (`package.json`, `package-lock.json`, `node_modules/`) before copying.
+- [x] **Step 3: Copy the scaffold contents up**, including hidden files (`.gitignore` via `Get-ChildItem -Force | Copy-Item -Destination <root> -Recurse -Force`); leave `docs/adr/` and `docs/plan/` untouched.
+- [x] **Step 4: Delete the temp scaffold, then install and build from root.** Run: `npm install`, then `npm run build`. Expected (met): `tsc -b && vite build` succeeds, `dist/` produced at root.
+- [x] **Step 5: git init.** Run: `git init`, then `git add -A && git commit -m "chore: consolidate app at project root"`. Confirm `.gitignore` covers `node_modules/` and `dist/` (stock Vite template does; add lines if missing). Commit created; working tree clean.
+- [x] **Step 6: Do NOT proceed to Task 1 unless `npm run build` and the commit both succeeded.**
 
 > Owner: fullstack-developer. This is file surgery, not feature code — dispatch as one unit.
 
