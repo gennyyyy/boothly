@@ -71,7 +71,7 @@ export function ThemeToggle() {
   const setSetting = useBoothStore((state) => state.setSetting)
 
   const current: ThemePreference =
-    theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'system'
+    theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'light'
   const next = nextTheme(current)
   const Icon = ICONS[current]
 

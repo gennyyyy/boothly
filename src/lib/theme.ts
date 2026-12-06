@@ -12,12 +12,14 @@ export const THEME_ORDER: readonly ThemePreference[] = ['light', 'dark', 'system
 export const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 /**
- * `theme` is whatever storage handed back: an explicit preference wins, everything
- * else (including a hand-edited or outdated value) behaves like `system`.
+ * `theme` is whatever storage handed back. An explicit `light`/`dark` wins, an explicit
+ * `system` follows the OS, and anything unknown or missing falls back to light — a fresh
+ * profile starts light regardless of the OS preference.
  */
 export function resolveTheme(theme: unknown, systemDark: boolean): ResolvedTheme {
   if (theme === 'light' || theme === 'dark') return theme
-  return systemDark ? 'dark' : 'light'
+  if (theme === 'system') return systemDark ? 'dark' : 'light'
+  return 'light'
 }
 
 /** Next preference in the toggle cycle; unknown values start the cycle at light. */

@@ -14,12 +14,12 @@ test('resolveTheme: system follows the OS preference', () => {
   equal(resolveTheme('system', true), 'dark')
 })
 
-test('resolveTheme: unknown or missing values fall back to the system preference', () => {
+test('resolveTheme: unknown or missing values fall back to light', () => {
   equal(resolveTheme('sepia', false), 'light')
-  equal(resolveTheme('sepia', true), 'dark')
-  equal(resolveTheme(null, true), 'dark')
+  equal(resolveTheme('sepia', true), 'light')
+  equal(resolveTheme(null, true), 'light')
   equal(resolveTheme(undefined, false), 'light')
-  equal(resolveTheme(42, true), 'dark')
+  equal(resolveTheme(42, true), 'light')
 })
 
 test('nextTheme cycles light → dark → system → light', () => {

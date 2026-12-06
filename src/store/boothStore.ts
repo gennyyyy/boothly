@@ -78,7 +78,7 @@ const DEFAULT_SETTINGS: BoothSettings = {
   filter: 'none',
   autoAdvance: true,
   soundEnabled: true,
-  theme: 'system',
+  theme: 'light',
 }
 
 const DEFAULT_LAYOUT: LayoutConfig = LAYOUT_PRESETS.vertical
