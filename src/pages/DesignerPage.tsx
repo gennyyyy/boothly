@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { EditorCanvas } from '../features/designer/EditorCanvas.tsx'
 import { LayersPanel } from '../features/designer/LayersPanel.tsx'
 import { PropertiesPanel } from '../features/designer/PropertiesPanel.tsx'
@@ -118,10 +118,27 @@ export function DesignerPage() {
   }
 
   return (
-    <div className="@container space-y-3">
-      <header className="flex flex-wrap items-start justify-between gap-2">
+    <div className="@container space-y-4">
+      <nav aria-label="Breadcrumb">
+        <ol className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+          <li>
+            <Link
+              to="/"
+              className="rounded-sm underline underline-offset-2 transition-colors hover:text-ink"
+            >
+              Home
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-ink">
+            Design maker
+          </li>
+        </ol>
+      </nav>
+
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Design maker</h1>
+          <h1 className="font-display text-2xl tracking-tight text-ink">Design maker</h1>
           <p className={hintClass}>
             {preview.canvasWidth} × {preview.canvasHeight} px · {preview.elements.length} elements
             {templateId ? ` · template ${templateId}` : ''}

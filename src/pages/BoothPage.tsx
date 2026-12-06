@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { BOOTH_STEPS } from '../components/stepperSteps.ts'
 import { Stepper } from '../components/Stepper.tsx'
 import { useCamera } from '../features/camera/useCamera.ts'
 import { CaptureStep } from '../features/booth/CaptureStep.tsx'
@@ -52,16 +54,36 @@ export function BoothPage() {
     setBoothStep('capture')
   }
 
+  const stepIndex = BOOTH_STEPS.findIndex((step) => step.id === boothStep)
+  const stepLabel = BOOTH_STEPS[stepIndex]?.label ?? boothStep
+
   return (
-    <section className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">Photo booth</h1>
-      <Stepper current={boothStep} />
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+            Photo booth
+          </h1>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-ink-muted underline underline-offset-2 transition-colors hover:text-ink"
+          >
+            Leave booth
+          </Link>
+        </div>
+        <p className="text-sm text-ink-muted">Set up, shoot, and review — all on this device.</p>
+
+        <Stepper current={boothStep} />
+        <p aria-live="polite" className="sr-only">
+          Step {stepIndex + 1} of {BOOTH_STEPS.length}: {stepLabel}
+        </p>
+      </header>
 
       {boothStep === 'settings' && <SettingsStep camera={camera} />}
       {boothStep === 'capture' && (
         <CaptureStep key={retakeIndex ?? 'fresh'} camera={camera} retakeIndex={retakeIndex} />
       )}
       {boothStep === 'review' && <ReviewStep onRetake={startRetake} onRetakeAll={startFresh} />}
-    </section>
+    </div>
   )
 }
