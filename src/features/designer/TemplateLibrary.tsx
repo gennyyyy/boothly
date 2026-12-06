@@ -110,7 +110,6 @@ function TemplateCard({
 
 export function TemplateLibrary() {
   const userTemplates = useBoothStore((state) => state.templates)
-  const storageError = useBoothStore((state) => state.storageError)
   const applyTemplate = useBoothStore((state) => state.applyTemplate)
   const saveTemplate = useBoothStore((state) => state.saveTemplate)
   const renameTemplate = useBoothStore((state) => state.renameTemplate)
@@ -118,7 +117,6 @@ export function TemplateLibrary() {
   const deleteTemplate = useBoothStore((state) => state.deleteTemplate)
   const importTemplates = useBoothStore((state) => state.importTemplates)
   const exportTemplates = useBoothStore((state) => state.exportTemplates)
-  const setStorageError = useBoothStore((state) => state.setStorageError)
   const setBoothStep = useBoothStore((state) => state.setBoothStep)
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<DialogState>(null)
@@ -220,22 +218,6 @@ export function TemplateLibrary() {
           </button>
         </div>
       </div>
-
-      {storageError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-800"
-        >
-          <span>Storage problem: {storageError}</span>
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => setStorageError(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
 
       {notice &&
         (notice.tone === 'ok' ? (
