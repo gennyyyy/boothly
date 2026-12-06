@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { BRAND_TOKEN } from '../config/brand.ts'
+import { newId } from '../lib/id.ts'
 import { LAYOUT_PRESETS, clampPhotoCount, suggestedPhotoCount, syncSlots } from '../lib/layouts.ts'
 import { loadSettings, loadTemplates, saveSettings, saveTemplates, validateTemplate } from '../lib/storage.ts'
 import type { Result } from '../lib/storage.ts'
@@ -19,7 +20,7 @@ import type {
   TextProps,
 } from '../types/design.ts'
 
-export type BoothStep = 'settings' | 'capture' | 'review'
+export type BoothStep = 'capture' | 'review'
 
 export interface BoothState {
   settings: BoothSettings
@@ -136,7 +137,7 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
     settings: DEFAULT_SETTINGS,
     photos: [],
     cameraActive: false,
-    boothStep: 'settings',
+    boothStep: 'capture',
     templateId: null,
     layout: DEFAULT_LAYOUT,
     design: defaultDesign(DEFAULT_LAYOUT, DEFAULT_SETTINGS.photoCount),
@@ -258,7 +259,7 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
         if (!source) return {}
         const copy: DesignElement = {
           ...source,
-          id: crypto.randomUUID(),
+          id: newId(),
           x: source.x + 16,
           y: source.y + 16,
           zIndex: maxZIndex(state.design.elements) + 1,
@@ -325,7 +326,7 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
 
     saveTemplate: (name) => {
       const template: Template = {
-        id: crypto.randomUUID(),
+        id: newId(),
         name: name.trim() || 'Untitled',
         layout: get().layout,
         design: get().design,
@@ -359,7 +360,7 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
         ...get().templates,
         {
           ...source,
-          id: crypto.randomUUID(),
+          id: newId(),
           name: `${source.name} copy`,
           createdAt: new Date().toISOString(),
         },

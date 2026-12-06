@@ -1,4 +1,5 @@
 import { applyFilter } from '../../lib/filters.ts'
+import { newId } from '../../lib/id.ts'
 import type { CapturedPhoto, FilterId } from '../../types/design.ts'
 
 /** Long edge cap for every photo (camera and upload), in px. */
@@ -44,7 +45,7 @@ export function drawScaledFrame(
 }
 
 const toCapturedPhoto = async (canvas: HTMLCanvasElement, filter: FilterId): Promise<CapturedPhoto> => ({
-  id: crypto.randomUUID(),
+  id: newId(),
   bitmap: await createImageBitmap(canvas),
   width: canvas.width,
   height: canvas.height,

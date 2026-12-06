@@ -1,5 +1,6 @@
 /** Element factories + human labels for the designer. Pure value construction. */
 
+import { newId } from '../../lib/id.ts'
 import type {
   DesignElement,
   ShapeProps,
@@ -61,7 +62,7 @@ export function createTextElement(design: StripDesign): DesignElement {
   }
   const height = Math.round(props.size * 1.6)
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     type: 'text',
     ...centered(design, design.canvasWidth * 0.8, height, 0.4),
     rotation: 0,
@@ -74,7 +75,7 @@ export function createTextElement(design: StripDesign): DesignElement {
 export function createStickerElement(design: StripDesign): DesignElement {
   const size = Math.min(160, Math.round(design.canvasWidth / 4))
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     type: 'sticker',
     ...centered(design, size, size, 0.35),
     rotation: 0,
@@ -87,7 +88,7 @@ export function createStickerElement(design: StripDesign): DesignElement {
 export function createShapeElement(design: StripDesign): DesignElement {
   const size = Math.min(280, Math.round(design.canvasWidth / 2))
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     type: 'shape',
     ...centered(design, size, size, 0.4),
     rotation: 0,
@@ -110,7 +111,7 @@ export function createImageElement(
   const limit = design.canvasWidth * 0.6
   const scale = Math.min(limit / Math.max(1, image.width), (design.canvasHeight * 0.5) / Math.max(1, image.height))
   return {
-    id: crypto.randomUUID(),
+    id: newId(),
     type: 'image',
     ...centered(design, image.width * scale, image.height * scale, 0.35),
     rotation: 0,

@@ -8,6 +8,7 @@
  */
 
 import { BRAND_TOKEN, resolveBrandTokens } from '../../config/brand.ts'
+import { newId } from '../../lib/id.ts'
 import type {
   DesignElement,
   ShapeProps,
@@ -87,7 +88,7 @@ const place = (design: StripDesign, width: number, height: number): Placement =>
 }
 
 const elementBase = (design: StripDesign, width: number, height: number) => ({
-  id: crypto.randomUUID(),
+  id: newId(),
   ...place(design, width, height),
   rotation: 0,
   zIndex: maxZIndex(design.elements) + Z_OFFSET,
