@@ -133,6 +133,15 @@ export function formatDateStamp(date: Date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/**
+ * Splits a text element's content into rendered lines: CRLF is normalised to LF and
+ * empty lines are preserved (they still take a line's vertical space). An empty
+ * string yields one empty line.
+ */
+export function splitTextLines(text: string): string[] {
+  return text.replace(/\r\n/g, '\n').split('\n')
+}
+
 /** Clamps a render scale to a positive finite number (default 1). */
 export function normalizeScale(scale?: number): number {
   return typeof scale === 'number' && Number.isFinite(scale) && scale > 0 ? scale : 1

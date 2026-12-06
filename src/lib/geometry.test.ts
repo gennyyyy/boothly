@@ -1,5 +1,5 @@
 import { test } from 'node:test'
-import { ok } from 'node:assert/strict'
+import { deepEqual, ok } from 'node:assert/strict'
 import {
   containRect,
   coverSourceRect,
@@ -7,6 +7,7 @@ import {
   formatDateStamp,
   gradientLine,
   normalizeScale,
+  splitTextLines,
 } from './geometry.ts'
 
 const close = (actual: number, expected: number, epsilon = 1e-6): void => {
@@ -134,4 +135,27 @@ test('normalizeScale defaults to 1 for missing or invalid scales', () => {
   close(normalizeScale(-2), 1)
   close(normalizeScale(Number.NaN), 1)
   close(normalizeScale(3), 3)
+})
+
+test('splitTextLines keeps a single line as one entry', () => {
+  deepEqual(splitTextLines('Just one line'), ['Just one line'])
+})
+
+test('splitTextLines splits multiple LF lines in order', () => {
+  deepEqual(splitTextLines('first\nsecond\nthird'), ['first', 'second', 'third'])
+})
+
+test('splitTextLines preserves empty lines', () => {
+  deepEqual(splitTextLines('top\n\nbottom'), ['top', '', 'bottom'])
+  deepEqual(splitTextLines('top\n'), ['top', ''])
+  deepEqual(splitTextLines('\n'), ['', ''])
+})
+
+test('splitTextLines normalizes CRLF to LF', () => {
+  deepEqual(splitTextLines('first\r\nsecond'), ['first', 'second'])
+  deepEqual(splitTextLines('a\r\n\r\nb'), ['a', '', 'b'])
+})
+
+test('splitTextLines returns one empty line for an empty string', () => {
+  deepEqual(splitTextLines(''), [''])
 })

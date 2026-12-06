@@ -1,5 +1,5 @@
 import { resolveBrandTokens } from '../../config/brand.ts'
-import { containRect, coverSourceRect } from '../geometry.ts'
+import { containRect, coverSourceRect, splitTextLines } from '../geometry.ts'
 import { getCachedImage } from '../imageCache.ts'
 import { heartPath, roundRectPath, starPath } from './shapes.ts'
 import type {
@@ -105,6 +105,7 @@ function drawText(
 ): void {
   const text = resolveBrandTokens(props.text)
   if (text.length === 0) return
+  const lines = splitTextLines(text)
 
   ctx.font = `${props.weight} ${props.size}px "${props.font}", sans-serif`
   ctx.fillStyle = props.color
@@ -112,7 +113,11 @@ function drawText(
   ctx.textBaseline = 'middle'
   ctx.letterSpacing = `${props.letterSpacing}px`
   const x = props.align === 'left' ? 0 : props.align === 'right' ? width : width / 2
-  const y = height / 2
+
+  // Line stack centered vertically in the element box; empty lines still take space.
+  const lineHeight = props.size * 1.2
+  const blockTop = (height - lines.length * lineHeight) / 2
+  const outline = props.outline && props.outline.width > 0 ? props.outline : null
 
   if (props.shadow) {
     ctx.shadowBlur = props.shadow.blur
@@ -120,13 +125,17 @@ function drawText(
     ctx.shadowOffsetY = props.shadow.offsetY
     ctx.shadowColor = props.shadow.color
   }
-  if (props.outline && props.outline.width > 0) {
-    ctx.lineWidth = props.outline.width
-    ctx.strokeStyle = props.outline.color
+  if (outline) {
+    ctx.lineWidth = outline.width
+    ctx.strokeStyle = outline.color
     ctx.lineJoin = 'round'
-    ctx.strokeText(text, x, y)
   }
-  ctx.fillText(text, x, y)
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const y = blockTop + lineHeight * (index + 0.5)
+    if (outline) ctx.strokeText(lines[index], x, y)
+    ctx.fillText(lines[index], x, y)
+  }
 }
 
 function drawSticker(
