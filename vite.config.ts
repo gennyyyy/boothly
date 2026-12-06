@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, type Plugin } from 'vite'
 import { BRAND, BRAND_TOKEN } from './src/config/brand.ts'
 
@@ -50,5 +51,5 @@ const brandPlugin = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), brandPlugin()],
+  plugins: [react(), tailwindcss(), brandPlugin()],
 })

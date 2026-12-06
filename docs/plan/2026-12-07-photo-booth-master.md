@@ -1,0 +1,307 @@
+# Photo Booth — Master Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan phase-by-phase. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** A client-side photo booth web app: webcam capture (configurable count/countdown/interval), preset + custom layouts, a canvas Design Maker for strip templates, template library, and PNG/JPEG/2x-3x/4x6-print export — no backend, everything on-device.
+
+**Architecture:** React 19 SPA on the existing Vite 8 + TS 7 + branding-foundation repo. One Zustand store is the single state owner; one pure canvas renderer (`render(design, layout, photos)`) is the single drawing path shared by live preview, Design Maker editor, and export. Storage is localStorage-only via `storageKey()` with try/catch and surfaced errors. Decisions: ADR-0002 (single-canvas renderer), ADR-0003 (Zustand + explicit persistence), ADR-0004 (HashRouter routes).
+
+**Tech Stack:** Vite 8 · React 19 · TypeScript 7 · Tailwind CSS v4 (`@tailwindcss/vite` plugin, zero config) · Zustand 5 · react-router-dom 7 (HashRouter) · Canvas 2D + `MediaDevices.getUserMedia` · node:test for pure-logic tests. **New deps: `tailwindcss`, `@tailwindcss/vite`, `zustand`, `react-router-dom`. Nothing else.**
+
+**Spec:** User-supplied project brief, 2026-12-07 (Customizable Photo Booth Website). The brief's requirements are quoted/pinned in Global Constraints and phase tasks. Branding foundation: ADR-0001 + `docs/plan/done/2026-12-07-branding-config.md` (Part B contracts are **binding** here).
+
+**Project root:** `E:\code_ni_hans\boothly\` — app already lives at root; branding infra exists (`src/config/brand.ts`, `<Logo />`, check script). Build on it; do not duplicate or rename it.
+
+## Why React over vanilla TS (one line, per spec request)
+
+The Design Maker is a dense reactive UI (selection, panels, history, keyboard shortcuts) where hand-rolling reactivity would cost more than React; the canvas-heavy parts stay framework-agnostic pure TS either way.
+
+## Global Constraints
+
+From the brief + branding foundation — every phase implicitly includes these:
+
+- **Privacy:** photos never leave the device. `BRAND.privacyNote` ("Photos never leave your device.") shown on the capture screen and result screen. Photos are session-only (never written to storage).
+- **Branding contracts (Part B, now binding):** starter-template `footerText` defaults to `{{brand}}`; compositor runs `resolveBrandTokens()` over `footerText` and every `text` element before drawing — no unresolved `{{brand}}` ever reaches pixels or exports; export filenames `${BRAND.exportFilePrefix}-strip-YYYY-MM-DD.png`; all localStorage keys via `storageKey()`; no literal brand name outside `src/config/brand.ts` (`npm run check:brand` gates every phase).
+- **Invariant:** `settings.photoCount` must equal the number of `photoSlot` elements. **Layout Engine enforces it**: all mutations funnel through `setPhotoCount()` / `applyLayoutPreset()` / `setLayout()`, which call `syncSlots()`.
+- **No console errors in normal use** (Chrome, Safari, Firefox current).
+- **Mobile-first responsive** at 375 / 768 / 1440 px; keyboard navigation, visible focus, ARIA labels, `prefers-reduced-motion` respected.
+- **Storage failures** (quota, private mode): every localStorage call in try/catch, surfaced as `storageError`, UI shows a dismissible banner; never crash, never lose the in-memory session.
+- `npm test`, `npm run build`, `npm run lint`, `npm run check:brand` stay green after every phase; commit per task.
+- Shutter sound is WebAudio-generated (no audio asset); mutable via `settings.soundEnabled`.
+- `ctx.filter` has a manual-pixel fallback in `applyFilter()` (Safari lacks `ctx.filter`); QA verifies filters on Safari or documents unavailability.
+
+## Review Focus
+
+Failure modes most likely to bite a real user — each pinned to an owning test/check:
+
+1. **Camera track leak** — navigating away leaves the camera light on. Expected: zero active tracks after leaving `/booth`. → Camera agent: unmount-cleanup hook contract; QA: explicit post-navigation check.
+2. **photoCount/slot desync** — changing count or layout mid-flow yields blank/extra/missing photos. Expected: slots always regenerate to match; photos map to slots in reading order. → `syncSlots`/`suggestedPhotoCount` node:test; QA: change layout mid-flow without photo loss.
+3. **Export ≠ preview** — scale rounding, pattern tiling, or Safari filter fallback diverges. Expected: byte-identical geometry at 1x/2x/3x. → scale-safe renderer rules (ADR-0002); QA: exported PNG vs preview comparison at 2x.
+4. **Storage quota / private-mode failure** — saving a thumbnail-heavy template throws and silently drops data. Expected: banner + design kept in memory; retry with thumbnail regeneration at lower size. → `storage.ts` try/catch contract; QA: save/load round-trip + quota error path.
+5. **Brand-token leakage** — `{{brand}}` reaching pixels, or literal name hardcoded in new code. Expected: compositor resolves tokens; check script stays green. → compositor resolution unit test; `npm run check:brand` per phase.
+
+---
+
+## Folder blueprint (target state after all phases)
+
+```
+src/
+├── config/brand.ts                  (exists — untouched)
+├── types/design.ts                  ← THE single shared types file (spec-mandated)
+├── store/boothStore.ts              ← Zustand store (only writer of shared state)
+├── lib/
+│   ├── compositor.ts                ← render() pure function (Layout Engine)
+│   ├── layouts.ts                   ← presets, suggestedPhotoCount(), syncSlots()
+│   ├── filters.ts                   ← FILTER_CSS + applyFilter() with pixel fallback
+│   ├── storage.ts                   ← try/catch localStorage via storageKey(); validateTemplate()
+│   ├── export.ts                    ← exportStrip(), buildPrintSheet()
+│   └── fonts.ts                     ← GOOGLE_FONTS list (8 Google Fonts)
+├── features/
+│   ├── camera/                      ← useCamera, useCaptureSequence, CameraStage, SettingsPanel,
+│   │                                   ReviewStrip, CountdownOverlay, FlashOverlay, shutter.ts
+│   ├── designer/                    ← EditorCanvas(+overlay), Toolbox, PropertiesPanel, LayersPanel,
+│   │                                   useDragResize, guides.ts, keyboard.ts
+│   └── booth/                       ← BoothPage step components (settings/capture/review shells)
+├── components/                      ← Logo.tsx (exists); shared UI: Button, Stepper, Slider, Panel
+├── pages/                           ← HomePage, BoothPage, ResultPage, DesignerPage
+├── templates/starterTemplates.ts    ← 6 prebuilt templates (footerText: '{{brand}}')
+├── App.tsx                          ← HashRouter + route guards (replaces stock demo)
+└── main.tsx                         (exists — migration boot wiring stays)
+```
+
+Deleted in P0: `src/App.css`, `src/assets/{hero.png,react.svg,vite.svg}` (stock demo remnants; `index.css` rewritten for Tailwind).
+
+## Shared type contract (`src/types/design.ts`) — pinned verbatim
+
+```ts
+export type FilterId = 'none' | 'bw' | 'sepia' | 'vintage' | 'warm' | 'cool' | 'highContrast'
+
+export interface BoothSettings {
+  photoCount: number          // 1–8
+  countdownSeconds: number    // 0–10
+  intervalSeconds: number     // 0–10
+  mirrorPreview: boolean
+  filter: FilterId
+  autoAdvance: boolean        // auto-start next countdown after each shot
+  soundEnabled: boolean       // shutter click (mutable) — spec addition, persisted
+  theme: 'light' | 'dark' | 'system'
+}
+
+export type LayoutType = 'vertical' | 'horizontal' | 'grid-2x2' | 'grid-2x3' | 'polaroid' | 'custom'
+
+export interface SlotBorder { color: string; width: number; style: 'none' | 'solid' | 'dashed' }
+
+export interface LayoutConfig {
+  type: LayoutType
+  columns: number
+  rows: number
+  gap: number              // design-space px between slots
+  padding: number          // design-space px strip inset
+  slotAspectRatio: number  // width / height
+  slotCornerRadius: number
+  slotBorder: SlotBorder
+}
+
+export type BackgroundDesign =
+  | { type: 'solid'; color: string }
+  | { type: 'gradient'; angle: number; stops: { offset: number; color: string }[] }  // ≥2 stops
+  | { type: 'pattern'; pattern: 'dots' | 'stripes' | 'checkers' | 'hearts' | 'stars'; fg: string; bg: string; size: number }
+  | { type: 'image'; src: string }  // dataURL
+
+export interface FrameDesign {
+  style: 'none' | 'solid' | 'dashed' | 'double' | 'film'   // film = sprocket-hole strip
+  color: string
+  width: number
+  cornerRadius: number
+}
+
+export interface TextProps {
+  text: string; font: string; size: number; color: string; weight: number
+  align: 'left' | 'center' | 'right'; letterSpacing: number
+  outline: { width: number; color: string } | null
+  shadow: { blur: number; offsetX: number; offsetY: number; color: string } | null
+}
+export interface StickerProps { emoji: string | null; src: string | null }  // built-in = emoji glyph; custom = dataURL
+export interface ShapeProps {
+  shape: 'rect' | 'circle' | 'star' | 'heart' | 'line'
+  fill: string; stroke: string; strokeWidth: number; cornerRadius: number
+}
+export interface ImageProps { src: string }
+export interface PhotoSlotProps { offsetX: number; offsetY: number; zoom: number }  // crop transform inside slot
+
+export interface ElementBase {
+  id: string; x: number; y: number; width: number; height: number
+  rotation: number        // degrees, 0–360
+  zIndex: number; locked: boolean
+}
+export type DesignElement = ElementBase & (
+  | { type: 'text';      props: TextProps }
+  | { type: 'sticker';   props: StickerProps }
+  | { type: 'shape';     props: ShapeProps }
+  | { type: 'image';     props: ImageProps }
+  | { type: 'photoSlot'; props: PhotoSlotProps }
+)
+
+export interface StripDesign {
+  canvasWidth: number; canvasHeight: number
+  background: BackgroundDesign
+  frame: FrameDesign
+  elements: DesignElement[]     // photoSlots in reading order (row-major), zIndex-sorted render
+  footerText: string            // '{{brand}}' default; resolved before drawing
+  dateStamp: boolean            // renders YYYY-MM-DD above footer when true
+}
+
+export interface Template {
+  id: string; name: string
+  layout: LayoutConfig; design: StripDesign
+  thumbnail: string | null      // small PNG dataURL from render(); null allowed
+  createdAt: string             // ISO 8601
+}
+
+export interface CapturedPhoto {
+  id: string
+  bitmap: ImageBitmap           // session-only; never serialized
+  width: number; height: number
+  filter: FilterId              // baked in at capture time
+}
+```
+
+**Canvas presets** (design maker + defaults): `strip` 600×1800 (2×6), `postcard` 1200×1800 (4×6), `square` 1200×1200, custom.
+
+**Photo→slot mapping:** photo `i` → the `i`-th `photoSlot` in reading order (sort by `y`, then `x`). `syncSlots()` regenerates slots row-major from the layout geometry, preserving non-slot elements.
+
+## Store contract (`src/store/boothStore.ts`) — pinned names
+
+```ts
+interface BoothState {
+  settings: BoothSettings; photos: CapturedPhoto[]; cameraActive: boolean
+  boothStep: 'settings' | 'capture' | 'review'
+  templateId: string | null; layout: LayoutConfig; design: StripDesign
+  selectedElementId: string | null
+  history: { past: StripDesign[]; future: StripDesign[] }   // past ≤ 50
+  templates: Template[]; storageError: string | null
+}
+```
+
+Actions (one line each; exact signatures fixed at P0):
+`setSetting(key, value)` · `setBoothStep(step)` · `setCameraActive(b)` · `setPhotos(list)` · `retakeSlot(i, photo)` · `applyTemplate(t)` (sets templateId/layout/design, syncs slots) · `applyLayoutPreset(type)` (sets suggested photoCount + config + `syncSlots`) · `setLayout(patch)` (custom; re-syncs slots) · `setPhotoCount(n)` (clamps 1–8; `syncSlots`) · `updateDesign(patch, history=true)` · `addElement(el)` / `updateElement(id, patch)` / `removeElement(id)` / `duplicateElement(id)` / `reorderElement(id, dir)` / `selectElement(id)` · `undo()` / `redo()` (push ≤50 snapshots; new action clears future) · `saveTemplate(name): Template` · `deleteTemplate(id)` / `renameTemplate(id, name)` / `duplicateTemplate(id)` · `importTemplates(json): Result<Template[]>` (validated) / `exportTemplates(): string` · `setStorageError(msg)`. Persistence side-effects: `setSetting`→saveSettings; template mutations→saveTemplates. `loadInitial()` runs at boot (P0).
+
+## Module contracts (pinned signatures)
+
+```ts
+// src/lib/compositor.ts (Layout Engine owns)
+export function render(design: StripDesign, layout: LayoutConfig,
+  photos: (ImageBitmap | null)[], opts?: { scale?: number }): HTMLCanvasElement
+// pure; draws background → frame → elements (zIndex asc) → footer/dateStamp;
+// resolves {{brand}} via resolveBrandTokens in footerText AND text elements;
+// photo crop = cover-fit + slot offset/zoom; scale multiplies every coordinate.
+
+// src/lib/layouts.ts (Layout Engine owns)
+export const LAYOUT_PRESETS: Record<LayoutType, LayoutConfig>
+export function suggestedPhotoCount(layout: LayoutConfig): number
+  // vertical→4, horizontal→4, grid-2x2→4, grid-2x3→6, polaroid→1, custom→columns*rows (clamped 1–8)
+export function syncSlots(design: StripDesign, layout: LayoutConfig, photoCount: number): StripDesign
+
+// src/lib/filters.ts
+export const FILTER_CSS: Record<FilterId, string>   // valid in CSS filter: and ctx.filter
+export function applyFilter(ctx: CanvasRenderingContext2D, filter: FilterId): void
+  // ctx.filter where supported; manual per-pixel fallback (Safari)
+
+// src/lib/export.ts
+export function exportStrip(canvas: HTMLCanvasElement, format: 'png' | 'jpeg',
+  quality: number /*0–1*/, scale: number /*1|2|3*/): void
+  // a[download]; filename `${BRAND.exportFilePrefix}-strip-YYYY-MM-DD.${ext}`
+export function buildPrintSheet(canvas: HTMLCanvasElement): HTMLCanvasElement
+  // 4×6 print sheet: duplicate 2×6 strips side-by-side; other aspect ratios print single, centered
+
+// src/lib/storage.ts (all try/catch → Result<T> { ok, value?, error? })
+export function loadSettings(): Result<BoothSettings>
+export function saveSettings(s: BoothSettings): Result<void>
+export function loadTemplates(): Result<Template[]>
+export function saveTemplates(list: Template[]): Result<void>
+export function validateTemplate(x: unknown): Result<Template>  // trust boundary for import JSON
+```
+
+## Ownership map + change protocol
+
+| Agent (roster) | Owns (files) |
+|---|---|
+| Architect pass (P0) | `types/design.ts`, `store/boothStore.ts`, `lib/storage.ts`, routes/App shell, Tailwind setup, `templates/` module shape |
+| Camera & Capture | `src/features/camera/**`, `src/features/booth/**` (capture UI), booth steps wiring |
+| Layout Engine & Compositor | `src/lib/compositor.ts`, `src/lib/layouts.ts`, `src/lib/filters.ts` |
+| Design Maker | `src/features/designer/**`, `src/templates/starterTemplates.ts` |
+| UI/UX & Integration | `src/pages/**`, `src/components/**` (non-Logo), flow/theme/a11y |
+| Export | `src/lib/export.ts` + Result page wiring (with UI agent) |
+| QA | `scripts/qa/**` (helpers only), bug reports routed via orchestrator |
+
+Shared files (`types/design.ts`, `store/boothStore.ts`, `lib/compositor.ts`) change **only via the orchestrator** (me): an agent files a change request in its report; I update the contract and re-dispatch. No agent edits another's files. Every agent reports: files created, assumptions made, open issues.
+
+## Phases & orchestration (user's priority: capture → layouts → export → design maker basics → templates → polish)
+
+### Phase 0 — Foundation (Architect pass) — dispatch: `typescript-pro`
+Install Tailwind v4 + `@tailwindcss/vite` (+ zustand, react-router-dom). Create `types/design.ts` (verbatim above), `lib/storage.ts`, `lib/fonts.ts`, `store/boothStore.ts` (full action set incl. `syncSlots` delegation — `syncSlots`/`suggestedPhotoCount` implemented inline in `store` temporarily if Layout Engine hasn't landed; moved to `lib/layouts.ts` in P1 without signature change), `App.tsx` router shell (HashRouter, 5 routes, guards), `pages/*` stubs with stepper skeleton, `index.css` → Tailwind, delete stock demo files, `main.tsx` calls `loadInitial()`. Add `layout`/`design` constants: defaults = vertical strip 600×1800, solid background, 4 slots.
+**Accept:** build/test/lint/check:brand green; routes navigate (hash); store node:test covers `setPhotoCount` sync + settings persist round-trip + storage-failure path (fake throwing Storage).
+
+> **Status (P0, done 2026-12-07):** tailwindcss 4.3.5 + `@tailwindcss/vite`, zustand 5.1.0, react-router-dom 7.18.7 installed; `types/design.ts`, `lib/layouts.ts` (presets + `suggestedPhotoCount` + `syncSlots`; `clampPhotoCount` exported), `lib/storage.ts`, `lib/fonts.ts`, `store/boothStore.ts`, router shell + `pages/*` stubs + `Stepper`, Tailwind `index.css`, fonts `<link>`, stock demo deleted. Gates: 27 tests pass (8 brand + 19 new), build/lint/check:brand green; brand meta injection verified in `dist/index.html`.
+> Deviations: (1) `loadSettings`/`loadTemplates` return `Result<T | null>` — `null` = nothing saved yet, so a first run shows no storage error; `globalThis.localStorage` is resolved *inside* the try (touching it can throw in private mode). (2) `applyTemplate` keeps the template's authored slot geometry and derives `photoCount` from its slot count (falls back to `syncSlots` when 0 or >8) — invariant holds without destroying custom slot placement. (3) Layout/`setPhotoCount` changes reset `history` (contract snapshots only `StripDesign`; undoing across a layout change would desync layout vs design). (4) Slot ids are deterministic `slot-<i>`; polaroid caption band = `POLAROID_CAPTION_SPACE` 96 design px. (5) `ElementPatch` exported from the store for element mutations.
+
+
+### Phase 1 — Parallel window (dispatch after P0, simultaneously)
+**1a. Camera & Capture** (`frontend`) — owns `features/camera/**`, `features/booth/**`:
+pre-permission screen (explains why + privacy note), permission/denied/no-device/in-use error states with retry, device selector (enumerateDevices incl. front/back) + mirror toggle, live preview with `FILTER_CSS` applied (CSS filter — visual only), settings panel (count 1–8, countdown 0–10, interval 0–10, autoAdvance, sound), capture sequence (countdown overlay → flash → WebAudio click if enabled → progress "Photo 2 of 4" → next countdown if autoAdvance), filter baked into captured bitmap via `applyFilter`, review step (strip preview via compositor at 1x + retake single / retake all), upload fallback (multi-file, ≤8, jpg/png/webp, downscale to ≤1600px, order = selection order).
+**Accept:** manual QA script in agent report: all four permission outcomes, sequence timing, retake single replaces only that slot, tracks stop on unmount (verified via devtools/indicator), upload path produces strip. Note: booth page wires compositor preview only after 1b merges; until then review shows placeholder grid.
+
+**1b. Layout Engine & Compositor** (`typescript-pro`) — owns `lib/compositor.ts`, `lib/layouts.ts`, `lib/filters.ts`:
+move sync helpers from store into `lib/layouts.ts` (same signatures), implement all 6 presets + polaroid (single slot, thick bottom padding, white frame default) + custom, `render()` per ADR-0002 (background union incl. 5 patterns, frame styles incl. film sprockets, zIndex-sorted elements, cover-crop + slot transform, footer with `resolveBrandTokens`, dateStamp YYYY-MM-DD), `applyFilter` with Safari pixel fallback, `FILTER_CSS` strings.
+**Accept:** node:test for `suggestedPhotoCount`, `syncSlots` (add/remove/regenerate preserving other elements, reading order), storage validation; compositor verified by a build-time smoke (render default design into offscreen canvas via jsdom-free check is impossible in node — instead QA-phase browser check + agent's manual dev-server screenshots at 1x and 2x proving identical geometry).
+
+**1c. Design Maker basics** (`frontend`) — owns `features/designer/**` (contract-first; preview wired to compositor as soon as 1b lands in the same window):
+editor layout (toolbox sidebar / canvas center / properties + layers panel), canvas presets (strip/postcard/square/custom w+h), backgrounds (solid, gradient angle+stops, 5 patterns, image upload), frame editor, add/edit text (8 fonts from `lib/fonts.ts`, size/color/weight/align/letterSpacing/outline/shadow), stickers (curated emoji set + image upload), shapes (rect/circle/star/heart/line, fill+stroke), photoSlot add/drag/resize, interactions: drag, resize handles (8), rotate handle, snap-to-grid + alignment guides, lock, duplicate, delete, layer reorder (up/down + list), keyboard: Delete, Ctrl+Z/Y, Ctrl+D, arrows nudge (shift = 10px). Undo/redo via store (≤50).
+**Accept:** build/interaction manual script; undo depth test; all element types creatable/editable; check:brand green (no literals).
+
+### Phase 2 — Templates & persistence (dispatch after P1) — `frontend` (Design Maker owner)
+`saveTemplate` thumbnails via `render()` at ~0.15 scale → dataURL; template library page section on Home (grid of starter + user templates, preview via thumbnail or live render); starter templates module: 6 prebuilt (minimal, retro film, kawaii, wedding, party, dark mode) — `footerText: '{{brand}}'`, no literal name; rename/duplicate/delete/import JSON (validated via `validateTemplate`; reject invalid with surfaced error)/export JSON (filename `${BRAND.exportFilePrefix}-templates-YYYY-MM-DD.json`); "Use this template" → applyTemplate → booth flow.
+**Accept:** save→reload→load round-trip node:test (storage), import of exported JSON equals original (validated), 6 starters render without errors, `{{brand}}` resolved in preview, check:brand green.
+
+### Phase 3 — Export & Result (dispatch after P1; may parallel Phase 2) — `frontend` + `typescript-pro` slice
+`lib/export.ts` per contract (PNG default; JPEG quality slider 0–1; scale 1/2/3; print sheet 4×6 duplicates); Result page: live preview (compositor 1x), quick-edit panel (layout swap, background/frame tweaks, footer text edit — note: user-entered footer is their content, `{{brand}}` still resolved), download button (default PNG `boothly-strip-YYYY-MM-DD.png`), print sheet button, retake/start-over actions, privacy note display.
+**Accept:** exported PNG at 2x matches preview geometry (QA overlay-compare); JPEG quality visibly varies; print sheet has two duplicate strips for strip-aspect designs; filename matches contract; zero console errors.
+
+### Phase 4 — UI/UX & Integration (dispatch after P1–P3 merge) — `frontend`
+Full flow assembly per brief: Home (hero using `<Logo />`, choose template or blank start, privacy note) → Booth → Review → Result; stepper/progress through flow; cohesive playful identity, light/dark/system theme (Tailwind `dark:` class strategy + settings.theme), loading/empty/error states for every screen (camera errors, storage banner, no-photos guards, import failures), mobile-first responsive 375/768/1440, a11y pass (keyboard nav across panels, visible focus rings, ARIA on icon buttons/sliders/canvas region, `prefers-reduced-motion` disables flash/countdown animations), README architecture section update (keep rename procedure).
+**Accept:** full walk-through at 375px with keyboard only; theme toggle persists via settings; every state screen demonstrable; `npm run build` + all gates green.
+
+### Phase 5 — QA (last; dispatch `tester`) — bugs routed back to owning agent via me
+Full-flow tests at 375/768/1440; photoCount 1, 4, 8 each produce correct strips; layout change mid-flow keeps photos; permission-denied path; template save/load round-trip + import/export round-trip; exported PNG (2x) matches preview; undo/redo across all element types; camera-track leak check after leaving booth (devtools media indicator); console error sweep (Chrome + Firefox + Safari if available, else document); `{{brand}}` resolved everywhere; 60-second default-flow acceptance run (open → defaults → download strip, stopwatch).
+**Accept:** QA report with repro steps + owning agent per bug; fixes dispatched by me; re-verify before done.
+
+---
+
+## Acceptance criteria → phase mapping
+
+| Brief criterion | Proven in |
+|---|---|
+| Landing → downloaded strip < 60s with defaults | QA Phase 5 (timed run) |
+| Count/countdown/interval/layout/design adjustable before & after shooting | P1 settings panel + P3 quick-edit |
+| Design Maker output applies to real photos + exports | P1c→P1b compositor reuse + P3 export |
+| No console errors; Chrome/Safari/Firefox | Phase 5 sweep |
+| Photos never leave device (stated in UI) | Global constraint + P1/P3 privacy copy |
+| Runnable project + README (setup/scripts/architecture) | P0 README exists → P4 architecture section |
+
+## Assumptions to confirm before dispatch (flag now, cheap to change in plan)
+
+1. Result + quick-edit are **one route** (`/result`), not a separate customize page.
+2. `BoothSettings` gains `soundEnabled` + `theme` (spec additions, persisted).
+3. Built-in stickers = curated **emoji glyphs** (shapes cover SVG figures); no bundled sticker assets.
+4. Photos are session-only (cleared on refresh) — privacy + quota; a "keep last session" feature can come later.
+5. Upload fallback accepts ≤8 images, downscaled to ≤1600px on the long edge.
+6. Compositor is verified by browser QA + screenshots, not node unit tests (no canvas in Node without a new dependency).
+7. Filter strings are pinned in plan, tuned by QA if a preset looks wrong.
+
+## Self-review (done at write time)
+
+- **Spec coverage:** every brief bullet maps to a phase task or a pinned contract — camera states/selector/mirror/filters/sequence/review/upload (1a), layouts/slots/crop/preview/invariant (1b + store), export formats/print (P3), design maker backgrounds/frame/elements/interactions/undo/presets (1c), templates incl. 6 starters + import/export (P2), flow/theme/a11y/states/stepper (P4), QA matrix incl. all named checks (P5), acceptance mapping table present.
+- **Type consistency:** `syncSlots`/`suggestedPhotoCount`/`render`/`applyFilter`/storage `Result` signatures referenced identically across store, compositor, and phase tasks.
+- **Invariant ownership:** Layout Engine named as enforcer; store actions are the funnel; unit tests pin it.
+- **Review Focus:** all five failure modes have owning checks (listed inline).
+- **Proportion:** plan ≈ 3× brief (contracts are the deliverable); step-level detail is delegated per phase at dispatch, derived from these contracts.
