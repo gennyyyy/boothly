@@ -239,6 +239,8 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 
 ### Task 4: QA literal-name check script
 
+**Status note (2026-12-07):** Done. Implemented as specified. Clean run exits 0 with `brand check: OK`; injecting `const leak = "BOOTHLY"` into `src/App.tsx` exits 1 reporting `src/App.tsx:125`, then the file was restored exactly from backup. `npm test` 8/8, `npm run build` green. No deviations.
+
 **Files:**
 - Create: `scripts/check-brand.mjs`
 - Modify: `package.json` — add `"check:brand": "node scripts/check-brand.mjs"`
@@ -247,10 +249,10 @@ for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 - Consumes: `BRAND` (imports from `../src/config/brand.ts` — explicit extension; Node 24 type-stripping runs it; requires `brand.ts` to stay erasable-syntax-only per Global Constraints).
 - Produces: exit 0 when clean, exit 1 + list of offending `file:line` when the literal name (case-insensitive) appears anywhere it must not.
 
-- [ ] **Step 1: Write the script.** Logic: recursively scan the project root; **exclude** `node_modules`, `dist`, `.git`, `docs`, `package.json`, `package-lock.json`, `src/config/brand.ts`, `README.md`; skip binary-looking files; for each text file, fail if its content (lowercased) contains `BRAND.name.toLowerCase()`. Print offenders as `path:line: preview` and `process.exit(1)`; print `brand check: OK` otherwise.
-- [ ] **Step 2: Verify it passes on the clean tree.** Run: `npm run check:brand`. Expected: exit 0, `brand check: OK`.
-- [ ] **Step 3: Negative test (proves the check works).** Temporarily add a line `const leak = "BOOTHLY"` (mixed casing on purpose) to `src/App.tsx`. Run: `npm run check:brand`. Expected: exit 1, `src/App.tsx` listed. Remove the line, re-run: exit 0. Commit only the clean state.
-- [ ] **Step 4: Wire into workflow.** `package.json` scripts keep `check:brand` standalone (CI wiring is out of scope). Commit: `git commit -am "test: literal-brand-name leakage check"`
+- [x] **Step 1: Write the script.** Logic: recursively scan the project root; **exclude** `node_modules`, `dist`, `.git`, `docs`, `package.json`, `package-lock.json`, `src/config/brand.ts`, `README.md`; skip binary-looking files; for each text file, fail if its content (lowercased) contains `BRAND.name.toLowerCase()`. Print offenders as `path:line: preview` and `process.exit(1)`; print `brand check: OK` otherwise.
+- [x] **Step 2: Verify it passes on the clean tree.** Run: `npm run check:brand`. Expected: exit 0, `brand check: OK`.
+- [x] **Step 3: Negative test (proves the check works).** Temporarily add a line `const leak = "BOOTHLY"` (mixed casing on purpose) to `src/App.tsx`. Run: `npm run check:brand`. Expected: exit 1, `src/App.tsx` listed. Remove the line, re-run: exit 0. Commit only the clean state.
+- [x] **Step 4: Wire into workflow.** `package.json` scripts keep `check:brand` standalone (CI wiring is out of scope). Commit: `git commit -am "test: literal-brand-name leakage check"`
 
 > Owner: QA (dispatch: `tester` or `test-automator`). `# ponytail:` note inside the script: substring match; switch to word-boundary regex if a future name collides with common words.
 
