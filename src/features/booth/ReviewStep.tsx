@@ -8,6 +8,7 @@ import type { CapturedPhoto } from '../../types/design.ts'
 import { MAX_UPLOAD_FILES, photosFromFiles } from '../camera/captureFrame.ts'
 import { primaryButton, secondaryButton } from '../camera/styles.ts'
 import { UploadFallback } from '../camera/UploadFallback.tsx'
+import { BoothTemplatePicker } from './BoothTemplatePicker.tsx'
 
 interface Props {
   onRetake: (index: number) => void
@@ -45,7 +46,7 @@ function PhotoThumb({ photo }: { photo: CapturedPhoto }) {
   )
 }
 
-/** Review step: composited strip preview, per-photo retake, retake all, continue, upload. */
+/** Review step: composited strip preview, template picker, per-photo retake, retake all, continue, upload. */
 export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   const photos = useBoothStore((state) => state.photos)
   const design = useBoothStore((state) => state.design)
@@ -135,10 +136,14 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
     <div className="space-y-5">
       <h2 className="text-xl font-semibold">Review</h2>
       <p className="text-sm text-gray-600">
-        Retake any single photo, or continue with the strip as it is.
+        Pick a template to see your photos in it. Retake any single photo, or continue with the
+        strip as it is.
       </p>
 
-      <div ref={previewRef} className="mx-auto w-full max-w-[320px]" />
+      <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:items-start">
+        <div ref={previewRef} className="mx-auto w-full max-w-[320px] md:mx-0" />
+        <BoothTemplatePicker />
+      </div>
 
       <section aria-labelledby="review-photos-heading">
         <h3 id="review-photos-heading" className="text-base font-semibold">

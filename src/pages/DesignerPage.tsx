@@ -19,7 +19,7 @@ import { useDesignerShortcuts } from '../features/designer/useDesignerShortcuts.
 import { useBoothStore } from '../store/boothStore.ts'
 import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
 import type { ElementPatch } from '../store/boothStore.ts'
-import type { BackgroundDesign, FrameDesign } from '../types/design.ts'
+import type { BackgroundDesign, DesignElement, FrameDesign } from '../types/design.ts'
 
 type Tab = 'add' | 'properties' | 'layers'
 
@@ -140,6 +140,10 @@ export function DesignerPage() {
     flush()
     addPhotoSlot()
   }
+  const addPreset = (element: DesignElement): void => {
+    flush()
+    addElement(element)
+  }
 
   return (
     <div className="@container space-y-4">
@@ -234,6 +238,7 @@ export function DesignerPage() {
         >
           <Toolbox
             design={preview}
+            onAddPreset={addPreset}
             onAddText={addText}
             onAddSticker={addSticker}
             onAddShape={addShape}

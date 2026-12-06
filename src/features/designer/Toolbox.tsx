@@ -1,5 +1,5 @@
-import { useId } from 'react'
-import type { StripDesign } from '../../types/design.ts'
+import { useId, useState } from 'react'
+import type { DesignElement, StripDesign } from '../../types/design.ts'
 import {
   CANVAS_PRESETS,
   MAX_CANVAS_SIZE,
@@ -9,6 +9,7 @@ import {
 } from './canvasPresets.ts'
 import { ImageUploadField, SegmentedField } from './fields.tsx'
 import type { UploadedImage } from './imageUpload.ts'
+import { PresetGallery } from './PresetGallery.tsx'
 import {
   buttonClass,
   hintClass,
@@ -20,6 +21,7 @@ import {
 
 interface ToolboxProps {
   design: StripDesign
+  onAddPreset: (element: DesignElement) => void
   onAddText: () => void
   onAddSticker: () => void
   onAddShape: () => void
@@ -91,6 +93,7 @@ function CanvasSizeForm({
 
 export function Toolbox({
   design,
+  onAddPreset,
   onAddText,
   onAddSticker,
   onAddShape,
@@ -100,31 +103,53 @@ export function Toolbox({
 }: ToolboxProps) {
   const slotCount = design.elements.filter((element) => element.type === 'photoSlot').length
   const preset = matchCanvasPreset(design.canvasWidth, design.canvasHeight)
+  const [customOpen, setCustomOpen] = useState(false)
+  const customId = useId()
 
   return (
     <aside aria-labelledby="designer-toolbox-heading" className={`${panelClass} space-y-4`}>
       <h2 id="designer-toolbox-heading" className={sectionHeadingClass}>
-        Add
+        Quick add
       </h2>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={buttonClass} onClick={onAddText}>
-          Text
-        </button>
-        <button type="button" className={buttonClass} onClick={onAddSticker}>
-          Sticker
-        </button>
-        <button type="button" className={buttonClass} onClick={onAddShape}>
-          Shape
-        </button>
-        <ImageUploadField label="Image" className="w-full" onImage={onAddImage} />
+
+      <PresetGallery design={design} onAdd={onAddPreset} />
+
+      <div className="space-y-2 border-t border-gray-200 pt-3">
         <button
           type="button"
-          className={`${buttonClass} col-span-2`}
-          disabled={slotCount >= 8}
-          onClick={onAddSlot}
+          aria-expanded={customOpen}
+          aria-controls={customId}
+          onClick={() => setCustomOpen((open) => !open)}
+          className={`${buttonClass} w-full justify-between`}
         >
-          Photo slot ({slotCount}/8)
+          <span>Custom</span>
+          <span aria-hidden="true" className="text-base leading-none">
+            {customOpen ? '−' : '+'}
+          </span>
         </button>
+
+        <div id={customId} hidden={!customOpen} className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={buttonClass} onClick={onAddText}>
+              Text
+            </button>
+            <button type="button" className={buttonClass} onClick={onAddSticker}>
+              Sticker
+            </button>
+            <button type="button" className={buttonClass} onClick={onAddShape}>
+              Shape
+            </button>
+            <ImageUploadField label="Image" className="w-full" onImage={onAddImage} />
+            <button
+              type="button"
+              className={`${buttonClass} col-span-2`}
+              disabled={slotCount >= 8}
+              onClick={onAddSlot}
+            >
+              Photo slot ({slotCount}/8)
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="space-y-2 border-t border-gray-200 pt-3">

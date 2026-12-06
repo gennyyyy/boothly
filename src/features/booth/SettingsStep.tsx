@@ -5,7 +5,6 @@ import { MAX_UPLOAD_FILES, photosFromFiles } from '../camera/captureFrame.ts'
 import { primaryButton } from '../camera/styles.ts'
 import type { CameraApi } from '../camera/useCamera.ts'
 import { SettingsPanel } from '../camera/SettingsPanel.tsx'
-import { BoothTemplatePicker } from './BoothTemplatePicker.tsx'
 
 /** Settings step: pre-permission screen + camera setup, photo settings, then capture. */
 export function SettingsStep({ camera }: { camera: CameraApi }) {
@@ -42,8 +41,6 @@ export function SettingsStep({ camera }: { camera: CameraApi }) {
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-semibold">Set up your booth</h2>
-
-      <BoothTemplatePicker />
 
       <CameraSetup camera={camera} onFiles={handleFiles} maxFiles={limit} busy={busy} />
       {notice && (

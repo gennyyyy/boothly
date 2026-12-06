@@ -1,12 +1,13 @@
 /**
  * Booth template picker: starters and the user's saved designs behind accessible tabs.
+ * Lives in Review, after capture, so every card previews the photos just taken.
  *
  * Selecting a card runs the store's `applyTemplate`, so design, layout, photo count, and
  * photo slots move together. Re-selecting the already-applied template is a no-op: a user
  * who changed the photo count after applying must not have it reset by a stray click.
  */
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useBoothStore } from '../../store/boothStore.ts'
@@ -35,10 +36,12 @@ const emptyCtaClass =
 
 function TemplateCard({
   template,
+  photos,
   selected,
   onSelect,
 }: {
   template: Template
+  photos: readonly ImageBitmap[]
   selected: boolean
   onSelect: () => void
 }) {
@@ -52,7 +55,7 @@ function TemplateCard({
         className={`${cardClass} ${selected ? cardSelectedClass : cardIdleClass}`}
       >
         <span className="flex h-40 w-full items-center justify-center overflow-hidden rounded-xl bg-sunken p-1.5">
-          <TemplateThumbnail design={template.design} layout={template.layout} />
+          <TemplateThumbnail design={template.design} layout={template.layout} photos={photos} />
         </span>
         <span className="mt-2 flex min-w-0 items-center justify-between gap-2">
           <span className="truncate text-sm font-medium text-ink">{template.name}</span>
@@ -72,19 +75,22 @@ function TemplateCard({
 
 function TemplateGrid({
   templates,
+  photos,
   templateId,
   onSelect,
 }: {
   templates: readonly Template[]
+  photos: readonly ImageBitmap[]
   templateId: string | null
   onSelect: (template: Template) => void
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3">
       {templates.map((template) => (
         <TemplateCard
           key={template.id}
           template={template}
+          photos={photos}
           selected={templateId === template.id}
           onSelect={() => onSelect(template)}
         />
@@ -97,6 +103,10 @@ export function BoothTemplatePicker() {
   const templateId = useBoothStore((state) => state.templateId)
   const userTemplates = useBoothStore((state) => state.templates)
   const applyTemplate = useBoothStore((state) => state.applyTemplate)
+  const capturedPhotos = useBoothStore((state) => state.photos)
+
+  // Stable per capture set: a fresh array each render would repaint every card.
+  const photos = useMemo(() => capturedPhotos.map((photo) => photo.bitmap), [capturedPhotos])
 
   const [tab, setTab] = useState<TabId>('starters')
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -133,11 +143,9 @@ export function BoothTemplatePicker() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id="booth-template-heading" className="text-base font-semibold text-ink">
-            Choose a strip
+            Choose a template
           </h3>
-          <p className="text-sm text-ink-muted">
-            Pick a template now — you can still fine-tune after the shots.
-          </p>
+          <p className="text-sm text-ink-muted">Each preview shows your photos in it.</p>
         </div>
 
         <div
@@ -176,7 +184,12 @@ export function BoothTemplatePicker() {
         aria-labelledby="booth-template-tab-starters"
         hidden={tab !== 'starters'}
       >
-        <TemplateGrid templates={STARTER_TEMPLATES} templateId={templateId} onSelect={choose} />
+        <TemplateGrid
+          templates={STARTER_TEMPLATES}
+          photos={photos}
+          templateId={templateId}
+          onSelect={choose}
+        />
       </div>
 
       <div
@@ -186,7 +199,12 @@ export function BoothTemplatePicker() {
         hidden={tab !== 'yours'}
       >
         {userTemplates.length > 0 ? (
-          <TemplateGrid templates={userTemplates} templateId={templateId} onSelect={choose} />
+          <TemplateGrid
+            templates={userTemplates}
+            photos={photos}
+            templateId={templateId}
+            onSelect={choose}
+          />
         ) : (
           <div className="rounded-2xl border border-dashed border-line bg-sunken px-4 py-6 text-center">
             <p className="text-sm text-ink-muted">

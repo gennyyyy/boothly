@@ -2,6 +2,9 @@
  * Live template thumbnail: the compositor at ~0.12 (× DPR, capped at 2) so cards stay
  * crisp. Renders one animation frame later and caches the small canvas per design, so a
  * remount (duplicate, tab switch) never re-renders the same template.
+ *
+ * Passing session `photos` composites them into the slots and skips the cache: the photos
+ * differ per session, so a cached generic thumbnail would be wrong.
  */
 
 import { useEffect, useRef } from 'react'
@@ -30,9 +33,12 @@ async function ensureDesignFonts(design: StripDesign): Promise<void> {
 export function TemplateThumbnail({
   design,
   layout,
+  photos,
 }: {
   design: StripDesign
   layout: LayoutConfig
+  /** Session photos to composite into the slots; omit for a generic, cached thumbnail. */
+  photos?: readonly (ImageBitmap | null)[]
 }) {
   const hostRef = useRef<HTMLCanvasElement>(null)
 
@@ -40,10 +46,11 @@ export function TemplateThumbnail({
     const host = hostRef.current
     if (!host) return
     let cancelled = false
+    const session = photos && photos.length > 0 ? photos : null
 
     const frame = requestAnimationFrame(() => {
       const paint = async (): Promise<void> => {
-        const hit = cache.get(design)
+        const hit = session ? undefined : cache.get(design)
         let source = hit && hit.layout === layout ? hit.canvas : undefined
 
         if (!source) {
@@ -55,8 +62,10 @@ export function TemplateThumbnail({
           if (cancelled) return
           const pixelRatio =
             typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
-          source = render(design, layout, [], { scale: THUMBNAIL_SCALE * pixelRatio })
-          cache.set(design, { layout, canvas: source })
+          source = render(design, layout, session ? [...session] : [], {
+            scale: THUMBNAIL_SCALE * pixelRatio,
+          })
+          if (!session) cache.set(design, { layout, canvas: source })
         }
 
         host.width = source.width
@@ -72,7 +81,7 @@ export function TemplateThumbnail({
       cancelled = true
       cancelAnimationFrame(frame)
     }
-  }, [design, layout])
+  }, [design, layout, photos])
 
   return (
     <canvas
