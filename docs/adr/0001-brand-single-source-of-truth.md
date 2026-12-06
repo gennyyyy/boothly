@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-07
 - **Deciders:** Lead Architect + product owner
-- **Spec:** Branding brief (user-supplied, 2026-12-07); implementation plan `docs/plan/2026-12-07-branding-config.md`
+- **Spec:** Branding brief (user-supplied, 2026-12-07); implementation plan `docs/plan/done/2026-12-07-branding-config.md` (completed; its Part B contracts remain binding for future subsystem plans)
 
 ## Context
 
