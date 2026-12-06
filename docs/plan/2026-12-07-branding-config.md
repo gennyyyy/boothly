@@ -90,6 +90,8 @@ Failure modes the spec implies but no single task's happy path exercises — eac
 
 ### Task 1: `brand.ts` — BRAND config, storage keys, token resolver, migration (+ boot wiring)
 
+**Status note (2026-12-07):** Done. Two deviations, both to satisfy existing constraints: (a) test expectations are built from `BRAND.storagePrefix`/`BRAND.name` instead of the literal `'boothly:templates'`/`'Boothly strip'` strings — writing the literal name into `brand.test.ts` would trip Task 4's own leakage check (only `brand.ts` is excluded); (b) `tsconfig.app.json` also needed `"exclude": ["src/**/*.test.ts"]` — `"types": ["vite/client"]` plus no node types made `tsc -b` fail on the `node:test` imports; tests are executed by Node, not type-checked by the browser project. `allowImportingTsExtensions` was already set. `npm test` 8/8 pass, `npm run build` green.
+
 **Files:**
 - Create: `src/config/brand.ts`
 - Create: `src/config/brand.test.ts`
@@ -134,7 +136,7 @@ export function migrateStorageKeys(
 //   4. Idempotent: a second run with the same previousPrefix changes nothing.
 ```
 
-- [ ] **Step 1: Write the failing tests** in `src/config/brand.test.ts` (node:test + `node:assert/strict`; import `from './brand.ts'`). Build a `fakeStorage(entries)` helper returning a `Storage`-shaped object backed by a `Map`. Tests, in order:
+- [x] **Step 1: Write the failing tests** in `src/config/brand.test.ts` (node:test + `node:assert/strict`; import `from './brand.ts'`). Build a `fakeStorage(entries)` helper returning a `Storage`-shaped object backed by a `Map`. Tests, in order:
   1. `storageKey('templates')` === `'boothly:templates'`
   2. `resolveBrandTokens('{{brand}} strip')` === `'Boothly strip'`
   3. `resolveBrandTokens('a {{brand}} b {{brand}}')` === `'a Boothly b Boothly'` (all occurrences)
@@ -143,18 +145,18 @@ export function migrateStorageKeys(
   6. `migrateStorageKeys('oldbrand', fakeStorage({'oldbrand:templates': 'old', 'boothly:templates': 'new'}))` → only `'boothly:templates': 'new'` remains (newer wins)
   7. `migrateStorageKeys('boothly', fakeStorage({'boothly:templates': 'v'}))` → unchanged (self-prefix guard)
   8. Keys without the previous prefix are untouched; running migration twice is a no-op (idempotence)
-- [ ] **Step 2: Run and verify failure.** Run: `npm test`. Expected: FAIL (module `./brand.ts` not found / exports undefined).
-- [ ] **Step 3: Implement `src/config/brand.ts`** exactly per the Interfaces block. Implementation notes: `resolveBrandTokens` = `text.split(BRAND_TOKEN).join(BRAND.name)`; migration enumerates `storage.length`/`storage.key(i)` backwards; one comment marking the newer-data-wins rule. No other code.
-- [ ] **Step 4: Run and verify pass.** Run: `npm test`. Expected: PASS (all 8 tests).
-- [ ] **Step 5: Wire boot migration** in `src/main.tsx` before `createRoot(...)`:
+- [x] **Step 2: Run and verify failure.** Run: `npm test`. Expected: FAIL (module `./brand.ts` not found / exports undefined).
+- [x] **Step 3: Implement `src/config/brand.ts`** exactly per the Interfaces block. Implementation notes: `resolveBrandTokens` = `text.split(BRAND_TOKEN).join(BRAND.name)`; migration enumerates `storage.length`/`storage.key(i)` backwards; one comment marking the newer-data-wins rule. No other code.
+- [x] **Step 4: Run and verify pass.** Run: `npm test`. Expected: PASS (all 8 tests).
+- [x] **Step 5: Wire boot migration** in `src/main.tsx` before `createRoot(...)`:
 
 ```tsx
 import { BRAND, migrateStorageKeys } from './config/brand'
 for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev)
 ```
 
-- [ ] **Step 6: Verify build stays green.** Run: `npm run build`. Expected: success.
-- [ ] **Step 7: Commit.** `git add -A && git commit -m "feat: brand single source of truth with storage keys, token resolver, migration"`
+- [x] **Step 6: Verify build stays green.** Run: `npm run build`. Expected: success.
+- [x] **Step 7: Commit.** `git add -A && git commit -m "feat: brand single source of truth with storage keys, token resolver, migration"`
 
 > Owner: Architect (per ownership matrix — first pass). May be dispatched to `typescript-pro` with this Interfaces block verbatim.
 
