@@ -252,7 +252,8 @@ export function EditorCanvas({
         {scale > 0 && (
           <div
             ref={stageRef}
-            className="relative shadow-sm ring-1 ring-gray-300"
+            data-designer-stage=""
+            className="relative scroll-mt-24 shadow-sm ring-1 ring-gray-300"
             style={{ width: design.canvasWidth * scale, height: design.canvasHeight * scale }}
           >
             <canvas

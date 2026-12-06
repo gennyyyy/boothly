@@ -29,6 +29,30 @@ const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'layers', label: 'Layers' },
 ]
 
+/** Sticky shell header + breathing room; mirrors `scroll-mt-24` on the editor stage. */
+const STAGE_SCROLL_MARGIN = 96
+
+/**
+ * A Quick add tile lives below the canvas in the stacked layout, so the new element can
+ * land off-screen. Bring the stage back into view — but only when it isn't already
+ * substantially visible, so the 3-column desktop layout never jumps.
+ */
+function revealEditorStage(): void {
+  requestAnimationFrame(() => {
+    const stage = document.querySelector<HTMLElement>('[data-designer-stage]')
+    if (!stage) return
+
+    const rect = stage.getBoundingClientRect()
+    const visibleTop = Math.max(rect.top, STAGE_SCROLL_MARGIN)
+    const visibleBottom = Math.min(rect.bottom, window.innerHeight)
+    const visibleRatio = rect.height > 0 ? Math.max(0, visibleBottom - visibleTop) / rect.height : 1
+    if (visibleRatio >= 0.5) return
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    stage.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
+  })
+}
+
 export function DesignerPage() {
   const { templateId } = useParams<{ templateId: string }>()
   const design = useBoothStore((state) => state.design)
@@ -143,6 +167,7 @@ export function DesignerPage() {
   const addPreset = (element: DesignElement): void => {
     flush()
     addElement(element)
+    revealEditorStage()
   }
 
   return (
