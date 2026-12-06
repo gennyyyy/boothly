@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-07
 - **Deciders:** Lead Architect
-- **Spec:** Photo booth master plan (`docs/plan/2026-12-07-photo-booth-master.md`)
+- **Spec:** Photo booth master plan (`docs/plan/done/2026-12-07-photo-booth-master.md`, completed)
 
 ## Context
 
