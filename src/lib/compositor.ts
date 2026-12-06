@@ -1,4 +1,5 @@
 import { resolveBrandTokens } from '../config/brand.ts'
+import { footerPalette } from './color.ts'
 import { drawBackground } from './compositor/background.ts'
 import { drawElement } from './compositor/elements.ts'
 import { drawFrame } from './compositor/frame.ts'
@@ -75,18 +76,19 @@ function drawFooter(
   )
   const centerX = design.canvasWidth / 2
   const maxWidth = design.canvasWidth * 0.9
+  const palette = footerPalette(design.background)
 
   ctx.save()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
 
   if (hasFooter) {
-    ctx.fillStyle = '#111827'
+    ctx.fillStyle = palette.text
     ctx.font = `600 ${metrics.fontSize}px sans-serif`
     ctx.fillText(footer, centerX, metrics.footerBaseline, maxWidth)
   }
   if (design.dateStamp) {
-    ctx.fillStyle = '#6b7280'
+    ctx.fillStyle = palette.date
     ctx.font = `${metrics.dateSize}px sans-serif`
     ctx.fillText(formatDateStamp(), centerX, metrics.dateBaseline, maxWidth)
   }
