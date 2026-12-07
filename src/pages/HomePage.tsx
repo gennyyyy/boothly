@@ -24,9 +24,17 @@ export function HomePage() {
     <div className="space-y-10">
       <section
         aria-labelledby="home-heading"
-        className="rounded-2xl border border-line bg-raised px-5 py-8 shadow-soft sm:px-10 sm:py-12"
+        className="relative overflow-hidden rounded-2xl border border-line bg-raised px-5 py-8 shadow-soft sm:px-10 sm:py-12"
       >
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end lg:gap-12">
+        {/* Decorative backdrop: hidden from assistive tech, never interactive. */}
+        <img
+          src="/hero-bg.svg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover dark:opacity-40"
+        />
+
+        <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-end lg:gap-12">
           <div>
             <Logo className="inline-flex items-center gap-2 font-display text-base font-semibold text-ink-muted" />
 
