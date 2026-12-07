@@ -10,13 +10,10 @@ import { useBoothStore } from '../../store/boothStore.ts'
 import { STARTER_TEMPLATES, isStarterTemplate } from '../../templates/starterTemplates.ts'
 import type { Template } from '../../types/design.ts'
 import { ConfirmDialog, NameDialog } from './dialogs.tsx'
-import { FileButton } from './fields.tsx'
 import { TemplateThumbnail } from './TemplateThumbnail.tsx'
-import { downloadJson, templatesFilename } from './templateLibrary.ts'
 import { buttonClass, dangerButtonClass, hintClass } from './ui.ts'
 
 type DialogState =
-  | { kind: 'save' }
   | { kind: 'rename'; template: Template }
   | { kind: 'delete'; template: Template }
   | null
@@ -29,14 +26,12 @@ function TemplateCard({
   onRename,
   onDuplicate,
   onDelete,
-  onExport,
 }: {
   template: Template
   onUse: () => void
   onRename: () => void
   onDuplicate: () => void
   onDelete: () => void
-  onExport: () => void
 }) {
   const starter = isStarterTemplate(template)
   return (
@@ -86,14 +81,6 @@ function TemplateCard({
               </button>
               <button
                 type="button"
-                className={buttonClass}
-                aria-label={`Export JSON for ${template.name}`}
-                onClick={onExport}
-              >
-                Export JSON
-              </button>
-              <button
-                type="button"
                 className={dangerButtonClass}
                 aria-label={`Delete ${template.name}`}
                 onClick={onDelete}
@@ -111,12 +98,9 @@ function TemplateCard({
 export function TemplateLibrary() {
   const userTemplates = useBoothStore((state) => state.templates)
   const applyTemplate = useBoothStore((state) => state.applyTemplate)
-  const saveTemplate = useBoothStore((state) => state.saveTemplate)
   const renameTemplate = useBoothStore((state) => state.renameTemplate)
   const duplicateTemplate = useBoothStore((state) => state.duplicateTemplate)
   const deleteTemplate = useBoothStore((state) => state.deleteTemplate)
-  const importTemplates = useBoothStore((state) => state.importTemplates)
-  const exportTemplates = useBoothStore((state) => state.exportTemplates)
   const setBoothStep = useBoothStore((state) => state.setBoothStep)
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<DialogState>(null)
@@ -129,14 +113,8 @@ export function TemplateLibrary() {
 
   const startWithTemplate = (template: Template): void => {
     applyTemplate(template)
-    setBoothStep('settings')
+    setBoothStep('capture')
     navigate('/booth')
-  }
-
-  const confirmSave = (name: string): void => {
-    saveTemplate(name)
-    setNotice({ tone: 'ok', text: `Saved “${name}” to your templates.` })
-    setDialog(null)
   }
 
   const confirmRename = (name: string): void => {
@@ -154,69 +132,15 @@ export function TemplateLibrary() {
     setDialog(null)
   }
 
-  const exportAll = (): void => {
-    downloadJson(exportTemplates(), templatesFilename())
-    setNotice({ tone: 'ok', text: 'Exported your templates as JSON.' })
-  }
-
-  const exportOne = (template: Template): void => {
-    downloadJson(JSON.stringify([template], null, 2), templatesFilename())
-    setNotice({ tone: 'ok', text: `Exported “${template.name}”.` })
-  }
-
-  const handleImport = (file: File): void => {
-    void file
-      .text()
-      .then((text) => {
-        const result = importTemplates(text)
-        if (result.ok) {
-          const count = result.value.length
-          setNotice({
-            tone: 'ok',
-            text: `Imported ${count} template${count === 1 ? '' : 's'}.`,
-          })
-        } else {
-          setNotice({ tone: 'error', text: `Import failed: ${result.error}` })
-        }
-      })
-      .catch(() => {
-        setNotice({ tone: 'error', text: 'That file could not be read as JSON.' })
-      })
-  }
-
   return (
     <section aria-labelledby="template-library-heading" className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <h2 id="template-library-heading" className="text-xl font-semibold tracking-tight">
-            Templates
-          </h2>
-          <p className={hintClass}>
-            Pick a starter or one of your saved designs. Templates live on this device.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => setDialog({ kind: 'save' })}
-          >
-            Save current design as template
-          </button>
-          <FileButton
-            label="Import JSON"
-            accept="application/json,.json"
-            onFile={handleImport}
-          />
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={exportAll}
-            disabled={userTemplates.length === 0}
-          >
-            Export all
-          </button>
-        </div>
+      <div className="space-y-1">
+        <h2 id="template-library-heading" className="text-xl font-semibold tracking-tight">
+          Templates
+        </h2>
+        <p className={hintClass}>
+          Pick a starter or one of your saved designs. Templates live on this device.
+        </p>
       </div>
 
       {notice &&
@@ -241,7 +165,6 @@ export function TemplateLibrary() {
               duplicateTemplate(template.id)
               setNotice({ tone: 'ok', text: `Duplicated “${template.name}”.` })
             }}
-            onExport={() => exportOne(template)}
             onDelete={() => setDialog({ kind: 'delete', template })}
           />
         ))}
@@ -249,19 +172,9 @@ export function TemplateLibrary() {
 
       {userTemplates.length === 0 && (
         <p className={hintClass}>
-          No saved templates yet — save the current design, or design one from scratch.
+          No saved templates yet — design one from scratch.
         </p>
       )}
-
-      <NameDialog
-        open={dialog?.kind === 'save'}
-        title="Save current design"
-        label="Template name"
-        initialValue="My template"
-        confirmLabel="Save template"
-        onConfirm={confirmSave}
-        onClose={() => setDialog(null)}
-      />
 
       <NameDialog
         open={dialog?.kind === 'rename'}

@@ -10,20 +10,18 @@ export const MAX_UPLOAD_FILES = 8
 interface DrawOptions {
   /** Bake the preview flip into the pixels (camera capture only). */
   mirror?: boolean
-  filter: FilterId
 }
 
 /**
  * Draws one source frame into a new canvas, downscaled so the long edge is at most
- * `MAX_PHOTO_EDGE`, optionally mirrored, then runs `applyFilter` — after drawing and
- * with no clip active, which is the contract `filters.ts` documents for its Safari
- * per-pixel fallback.
+ * `MAX_PHOTO_EDGE`, optionally mirrored. The result is raw: the chosen filter is baked
+ * later, on Review, by `reapplyFilter`.
  */
 export function drawScaledFrame(
   source: CanvasImageSource,
   sourceWidth: number,
   sourceHeight: number,
-  { mirror = false, filter }: DrawOptions,
+  { mirror = false }: DrawOptions,
 ): HTMLCanvasElement {
   const widest = Math.max(1, sourceWidth, sourceHeight)
   const scale = Math.min(1, MAX_PHOTO_EDGE / widest)
@@ -40,17 +38,20 @@ export function drawScaledFrame(
   }
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  applyFilter(ctx, filter)
   return canvas
 }
 
-const toCapturedPhoto = async (canvas: HTMLCanvasElement, filter: FilterId): Promise<CapturedPhoto> => ({
-  id: newId(),
-  bitmap: await createImageBitmap(canvas),
-  width: canvas.width,
-  height: canvas.height,
-  filter,
-})
+const toCapturedPhoto = async (canvas: HTMLCanvasElement): Promise<CapturedPhoto> => {
+  const bitmap = await createImageBitmap(canvas)
+  return {
+    id: newId(),
+    bitmap,
+    original: bitmap, // identical until a filter is baked in
+    width: canvas.width,
+    height: canvas.height,
+    filter: 'none',
+  }
+}
 
 /**
  * Grabs the current video frame. Mirrors when the live preview is mirrored, so the
@@ -63,17 +64,16 @@ export async function captureFrame(
 ): Promise<CapturedPhoto | null> {
   if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return null
   const canvas = drawScaledFrame(video, video.videoWidth, video.videoHeight, options)
-  return toCapturedPhoto(canvas, options.filter)
+  return toCapturedPhoto(canvas)
 }
 
 /**
- * Upload fallback: reads images in selection order, downscales and filters them into
- * the same `CapturedPhoto` shape as camera shots. Mirrors are not applied — a file has
- * no live preview to match. Unreadable files are skipped, never thrown.
+ * Upload fallback: reads images in selection order and downscales them into the same
+ * raw `CapturedPhoto` shape as camera shots. Mirrors are not applied — a file has no
+ * live preview to match. Unreadable files are skipped, never thrown.
  */
 export async function photosFromFiles(
   files: readonly File[],
-  filter: FilterId,
   limit: number,
 ): Promise<CapturedPhoto[]> {
   const photos: CapturedPhoto[] = []
@@ -83,8 +83,8 @@ export async function photosFromFiles(
     let source: ImageBitmap | null = null
     try {
       source = await createImageBitmap(file)
-      const canvas = drawScaledFrame(source, source.width, source.height, { filter })
-      photos.push(await toCapturedPhoto(canvas, filter))
+      const canvas = drawScaledFrame(source, source.width, source.height, {})
+      photos.push(await toCapturedPhoto(canvas))
     } catch {
       // Unreadable or undecodable file: skip it, keep the rest of the selection.
     } finally {
@@ -92,4 +92,21 @@ export async function photosFromFiles(
     }
   }
   return photos
+}
+
+/**
+ * Bakes `filter` into `photo.bitmap`, always from the raw `photo.original`, so switching
+ * filters never stacks. Returns the photo untouched when the filter is already baked.
+ */
+export async function reapplyFilter(photo: CapturedPhoto, filter: FilterId): Promise<CapturedPhoto> {
+  if (photo.filter === filter) return photo
+  const canvas = document.createElement('canvas')
+  canvas.width = photo.width
+  canvas.height = photo.height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('2d canvas context unavailable')
+  ctx.drawImage(photo.original, 0, 0)
+  // Reuse applyFilter so Safari's per-pixel fallback still applies.
+  applyFilter(ctx, filter)
+  return { ...photo, bitmap: await createImageBitmap(canvas), filter }
 }

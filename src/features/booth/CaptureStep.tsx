@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
 import { BRAND } from '../../config/brand.ts'
-import { FILTER_CSS } from '../../lib/filters.ts'
 import { useBoothStore } from '../../store/boothStore.ts'
 import type { CapturedPhoto } from '../../types/design.ts'
 import { CameraSetup } from '../camera/CameraSetup.tsx'
 import { MAX_UPLOAD_FILES, photosFromFiles } from '../camera/captureFrame.ts'
 import { shotLabel } from '../camera/sequence.ts'
+import { SettingsPanel } from '../camera/SettingsPanel.tsx'
 import { primaryButton } from '../camera/styles.ts'
 import { UploadFallback } from '../camera/UploadFallback.tsx'
 import { useCaptureSequence } from '../camera/useCaptureSequence.ts'
@@ -72,7 +72,7 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
       setBusy(true)
       setNotice(null)
       try {
-        const next = await photosFromFiles(files, settings.filter, retakeIndex === null ? limit : 1)
+        const next = await photosFromFiles(files, retakeIndex === null ? limit : 1)
         if (next.length === 0) {
           setNotice('Those files could not be read as images. Try a JPG, PNG, or WebP file.')
           return
@@ -90,10 +90,10 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
         setBusy(false)
       }
     },
-    [settings.filter, retakeIndex, limit, retakeSlot, setPhotoCount, setPhotos, finish],
+    [retakeIndex, limit, retakeSlot, setPhotoCount, setPhotos, finish],
   )
 
-  const cancel = (): void => setBoothStep(retakeIndex === null ? 'settings' : 'review')
+  const cancel = (): void => setBoothStep('review')
   const uploadMax = retakeIndex === null ? limit : 1
   const running =
     state.phase === 'countdown' || state.phase === 'interval' || state.phase === 'flash'
@@ -104,13 +104,15 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
         <h2 className="text-xl font-semibold">
           {retakeIndex === null ? 'Capture' : `Retake photo ${retakeIndex + 1}`}
         </h2>
-        <button
-          type="button"
-          onClick={cancel}
-          className="rounded-sm text-sm font-medium text-gray-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
-        >
-          {retakeIndex === null ? 'Back to settings' : 'Cancel retake'}
-        </button>
+        {retakeIndex !== null && (
+          <button
+            type="button"
+            onClick={cancel}
+            className="rounded-sm text-sm font-medium text-gray-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
+          >
+            Cancel retake
+          </button>
+        )}
       </div>
 
       {camera.status === 'ready' ? (
@@ -119,10 +121,7 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
             <video
               ref={camera.attachVideo}
               className="block max-h-[70vh] w-full object-contain"
-              style={{
-                transform: settings.mirrorPreview ? 'scaleX(-1)' : undefined,
-                filter: FILTER_CSS[settings.filter], // visual-only preview; capture bakes the same filter
-              }}
+              style={{ transform: settings.mirrorPreview ? 'scaleX(-1)' : undefined }}
               autoPlay
               muted
               playsInline
@@ -213,10 +212,22 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
               {notice}
             </p>
           )}
-          <p className="text-sm text-gray-600">{BRAND.privacyNote}</p>
         </div>
       ) : (
         <CameraSetup camera={camera} onFiles={handleFiles} maxFiles={uploadMax} busy={busy} />
+      )}
+      {retakeIndex === null && (
+        <details open>
+          <summary className="cursor-pointer text-base font-semibold text-gray-900">
+            Photo settings
+          </summary>
+          <fieldset disabled={state.phase !== 'idle'} className="mt-3 min-w-0">
+            <SettingsPanel />
+          </fieldset>
+        </details>
+      )}
+      {camera.status === 'ready' && (
+        <p className="text-sm text-gray-600">{BRAND.privacyNote}</p>
       )}
       {camera.status !== 'ready' && notice && (
         <p role="alert" className="text-sm text-red-700">

@@ -84,7 +84,8 @@ export interface Template {
 
 export interface CapturedPhoto {
   id: string
-  bitmap: ImageBitmap           // session-only; never serialized
+  bitmap: ImageBitmap           // session-only; never serialized — display/export source of truth
+  original: ImageBitmap         // unfiltered source; same reference as `bitmap` until a filter is baked
   width: number; height: number
-  filter: FilterId              // baked in at capture time
+  filter: FilterId              // filter currently baked into `bitmap`
 }

@@ -2,7 +2,6 @@ import type { BoothStep } from '../store/boothStore.ts'
 
 /** The booth's one-way step machine, in display order. Nothing here jumps ahead. */
 export const BOOTH_STEPS: readonly { id: BoothStep; label: string }[] = [
-  { id: 'settings', label: 'Settings' },
   { id: 'capture', label: 'Capture' },
   { id: 'review', label: 'Review' },
 ]

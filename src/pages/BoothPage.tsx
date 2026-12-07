@@ -5,7 +5,6 @@ import { Stepper } from '../components/Stepper.tsx'
 import { useCamera } from '../features/camera/useCamera.ts'
 import { CaptureStep } from '../features/booth/CaptureStep.tsx'
 import { ReviewStep } from '../features/booth/ReviewStep.tsx'
-import { SettingsStep } from '../features/booth/SettingsStep.tsx'
 import { useBoothStore } from '../store/boothStore.ts'
 
 export function BoothPage() {
@@ -24,7 +23,7 @@ export function BoothPage() {
     if (status === 'ready') hadCamera.current = true
   }, [status])
 
-  // The live camera belongs to the capture step: leaving it for review or settings
+  // The live camera belongs to the capture step: leaving it for review
   // must never leave the camera light on.
   useEffect(() => {
     if (boothStep !== 'capture') stop()
@@ -79,7 +78,6 @@ export function BoothPage() {
         </p>
       </header>
 
-      {boothStep === 'settings' && <SettingsStep camera={camera} />}
       {boothStep === 'capture' && (
         <CaptureStep key={retakeIndex ?? 'fresh'} camera={camera} retakeIndex={retakeIndex} />
       )}

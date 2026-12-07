@@ -1,9 +1,23 @@
 import { test } from 'node:test'
 import { deepEqual, equal, notEqual, ok } from 'node:assert/strict'
 import { useBoothStore } from './boothStore.ts'
+import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
 
 const photoSlots = () =>
   useBoothStore.getState().design.elements.filter((element) => element.type === 'photoSlot')
+
+/** Must stay first: the tests below mutate the store singleton. */
+test('a fresh store starts on the first starter template', () => {
+  const state = useBoothStore.getState()
+  const minimal = STARTER_TEMPLATES[0]
+  const slotCount = minimal.design.elements.filter((element) => element.type === 'photoSlot').length
+
+  equal(state.templateId, minimal.id)
+  equal(state.layout, minimal.layout)
+  equal(state.design, minimal.design)
+  equal(state.settings.photoCount, slotCount)
+  equal(photoSlots().length, state.settings.photoCount)
+})
 
 test('setPhotoCount keeps photo slots in sync', () => {
   useBoothStore.getState().setPhotoCount(6)

@@ -1,22 +1,6 @@
 import type { ReactNode } from 'react'
-import { FILTER_CSS } from '../../lib/filters.ts'
 import { useBoothStore } from '../../store/boothStore.ts'
-import type { FilterId } from '../../types/design.ts'
 import { card, hint } from './styles.ts'
-
-const FILTERS: FilterId[] = ['none', 'bw', 'sepia', 'vintage', 'warm', 'cool', 'highContrast']
-
-const FILTER_LABELS: Record<FilterId, string> = {
-  none: 'None',
-  bw: 'B&W',
-  sepia: 'Sepia',
-  vintage: 'Vintage',
-  warm: 'Warm',
-  cool: 'Cool',
-  highContrast: 'Contrast',
-}
-
-const SWATCH = 'linear-gradient(135deg, #fbbf24 0%, #f472b6 45%, #38bdf8 100%)'
 
 function RangeSetting({
   id,
@@ -96,18 +80,14 @@ function Toggle({
   )
 }
 
-/** Settings panel for the settings step; every control writes through `setSetting`. */
+/** Photo settings for the capture step's disclosure; every control writes through `setSetting`. */
 export function SettingsPanel() {
   const settings = useBoothStore((state) => state.settings)
   const setSetting = useBoothStore((state) => state.setSetting)
 
   return (
-    <section aria-labelledby="photo-settings-heading" className={card}>
-      <h3 id="photo-settings-heading" className="text-base font-semibold">
-        Photo settings
-      </h3>
-
-      <div className="mt-4 space-y-5">
+    <section aria-label="Photo settings" className={card}>
+      <div className="space-y-5">
         <RangeSetting
           id="setting-photo-count"
           label="Photos per strip"
@@ -136,40 +116,7 @@ export function SettingsPanel() {
           onChange={(value) => setSetting('intervalSeconds', value)}
         />
 
-        <fieldset>
-          <legend className="text-sm font-medium text-gray-900">Filter</legend>
-          <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7">
-            {FILTERS.map((id) => (
-              <label key={id} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="capture-filter"
-                  value={id}
-                  checked={settings.filter === id}
-                  onChange={() => setSetting('filter', id)}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden="true"
-                  className="block h-10 rounded-md ring-offset-1 peer-checked:ring-2 peer-checked:ring-gray-900 peer-focus-visible:ring-2 peer-focus-visible:ring-gray-500"
-                  style={{ background: SWATCH, filter: FILTER_CSS[id] }}
-                />
-                <span className="mt-1 block text-center text-xs text-gray-700 peer-checked:font-semibold peer-checked:text-gray-900">
-                  {FILTER_LABELS[id]}
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
         <div className="space-y-3">
-          <Toggle
-            id="setting-mirror"
-            label="Mirror preview"
-            description="Show the preview and the captured photo flipped, like a mirror."
-            checked={settings.mirrorPreview}
-            onChange={(value) => setSetting('mirrorPreview', value)}
-          />
           <Toggle
             id="setting-auto-advance"
             label="Auto-advance"

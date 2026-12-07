@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { BoothSettings, CapturedPhoto } from '../../types/design.ts'
 import { captureFrame } from './captureFrame.ts'
-import { createSequence, flashDone, start as startSequence, tick } from './sequence.ts'
+import { createSequence, flashDone, start as startSequence, syncIdleSequence, tick } from './sequence.ts'
 import type { SequenceConfig, SequenceState } from './sequence.ts'
 import { playShutter, primeAudio } from './shutter.ts'
 
@@ -70,15 +70,17 @@ export function useCaptureSequence({
     }
   }, [])
 
+  // The capture step edits the photo count while idle; keep the run total in step.
+  useEffect(() => {
+    setState((current) => syncIdleSequence(current, configRef.current))
+  }, [settings.photoCount])
+
   const shoot = useCallback(
     async (flash: SequenceState) => {
       const current = settingsRef.current
       let photo: CapturedPhoto | null = null
       try {
-        photo = await captureFrame(videoEl.current, {
-          mirror: current.mirrorPreview,
-          filter: current.filter,
-        })
+        photo = await captureFrame(videoEl.current, { mirror: current.mirrorPreview })
       } catch {
         photo = null
       }

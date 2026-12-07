@@ -48,6 +48,16 @@ export function createSequence(
   }
 }
 
+/**
+ * Keeps an idle run's total in step with the configured photo count. A run in
+ * progress or a retake keeps its own total; the same object returns when equal.
+ */
+export function syncIdleSequence(state: SequenceState, config: SequenceConfig): SequenceState {
+  if (state.phase !== 'idle' || state.retakeIndex !== null) return state
+  const next = createSequence(config)
+  return state.total === next.total ? state : next
+}
+
 /** Starts the first shot, or the next manual shot after `awaiting`. */
 export function start(state: SequenceState, config: SequenceConfig): SequenceState {
   if (state.phase !== 'idle' && state.phase !== 'awaiting') return state

@@ -46,7 +46,7 @@ src/
 │   └── fonts.ts           the Google Fonts list offered in the editor
 ├── features/
 │   ├── camera/            useCamera, capture sequence, settings panel, uploads
-│   ├── booth/             the settings → capture → review step screens
+│   ├── booth/             the capture → review step screens
 │   ├── designer/          editor canvas, toolbox, properties, layers, template library
 │   └── result/            preview, quick edits, download panel
 ├── components/            shell pieces: Logo, Stepper, ThemeToggle, StorageBanner, ErrorBoundary
@@ -77,7 +77,7 @@ classes, so both themes stay consistent without duplicating markup.
 name. UI copy reads `BRAND.*`, the compositor resolves the `{{brand}}` token in template footers
 and text elements before drawing, and `npm run check:brand` fails any leak.
 
-**Flow.** HashRouter routes: `/` (hero + template library), `/booth` (settings → capture →
+**Flow.** HashRouter routes: `/` (hero + template library), `/booth` (capture →
 review), `/result` (guarded by captured photos), and `/designer` with an optional
 `/designer/:templateId` — the designer needs the full viewport, so the shell widens for it.
 

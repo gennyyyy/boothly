@@ -1,9 +1,8 @@
 import { create } from 'zustand'
-import { BRAND_TOKEN } from '../config/brand.ts'
 import { newId } from '../lib/id.ts'
 import { LAYOUT_PRESETS, clampPhotoCount, suggestedPhotoCount, syncSlots } from '../lib/layouts.ts'
-import { loadSettings, loadTemplates, saveSettings, saveTemplates, validateTemplate } from '../lib/storage.ts'
-import type { Result } from '../lib/storage.ts'
+import { loadSettings, loadTemplates, saveSettings, saveTemplates } from '../lib/storage.ts'
+import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
 import type {
   BoothSettings,
   CapturedPhoto,
@@ -63,16 +62,22 @@ export interface BoothActions {
   deleteTemplate: (id: string) => void
   renameTemplate: (id: string, name: string) => void
   duplicateTemplate: (id: string) => void
-  importTemplates: (json: string) => Result<Template[]>
-  exportTemplates: () => string
   setStorageError: (message: string | null) => void
   loadInitial: () => void
 }
 
 const HISTORY_LIMIT = 50
 
+const isPhotoSlot = (element: DesignElement): boolean => element.type === 'photoSlot'
+
+/** A fresh store starts on the first starter (Minimal); the picker derives its selection from it. */
+const DEFAULT_TEMPLATE = STARTER_TEMPLATES[0]
+
+/** Derived, never hardcoded: keeps `photoCount === photoSlot count` true on first render. */
+const DEFAULT_PHOTO_COUNT = DEFAULT_TEMPLATE.design.elements.filter(isPhotoSlot).length
+
 const DEFAULT_SETTINGS: BoothSettings = {
-  photoCount: 4,
+  photoCount: DEFAULT_PHOTO_COUNT,
   countdownSeconds: 3,
   intervalSeconds: 2,
   mirrorPreview: true,
@@ -81,23 +86,6 @@ const DEFAULT_SETTINGS: BoothSettings = {
   soundEnabled: true,
   theme: 'light',
 }
-
-const DEFAULT_LAYOUT: LayoutConfig = LAYOUT_PRESETS.vertical
-
-const defaultDesign = (layout: LayoutConfig, photoCount: number): StripDesign =>
-  syncSlots(
-    {
-      canvasWidth: 600,
-      canvasHeight: 1800,
-      background: { type: 'solid', color: '#ffffff' },
-      frame: { style: 'none', color: '#111827', width: 0, cornerRadius: 12 },
-      elements: [],
-      footerText: BRAND_TOKEN,
-      dateStamp: false,
-    },
-    layout,
-    photoCount,
-  )
 
 const withSnapshot = (
   history: BoothState['history'],
@@ -109,8 +97,6 @@ const withSnapshot = (
 
 const maxZIndex = (elements: DesignElement[]): number =>
   elements.reduce((max, element) => Math.max(max, element.zIndex), 0)
-
-const isPhotoSlot = (element: DesignElement): boolean => element.type === 'photoSlot'
 
 export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
   const persistSettings = (settings: BoothSettings): void => {
@@ -138,9 +124,9 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
     photos: [],
     cameraActive: false,
     boothStep: 'capture',
-    templateId: null,
-    layout: DEFAULT_LAYOUT,
-    design: defaultDesign(DEFAULT_LAYOUT, DEFAULT_SETTINGS.photoCount),
+    templateId: DEFAULT_TEMPLATE.id,
+    layout: DEFAULT_TEMPLATE.layout,
+    design: DEFAULT_TEMPLATE.design,
     selectedElementId: null,
     history: { past: [], future: [] },
     templates: [],
@@ -369,32 +355,6 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
       persistTemplates(templates)
     },
 
-    importTemplates: (json) => {
-      let parsed: unknown
-      try {
-        parsed = JSON.parse(json)
-      } catch (error) {
-        return { ok: false, error: error instanceof Error ? error.message : String(error) }
-      }
-      if (!Array.isArray(parsed)) return { ok: false, error: 'templates: not an array' }
-
-      const imported: Template[] = []
-      for (const item of parsed) {
-        const result = validateTemplate(item)
-        if (!result.ok) return result
-        imported.push(result.value)
-      }
-      const importedIds = new Set(imported.map((template) => template.id))
-      const templates = [
-        ...get().templates.filter((template) => !importedIds.has(template.id)),
-        ...imported,
-      ]
-      set({ templates })
-      persistTemplates(templates)
-      return { ok: true, value: imported }
-    },
-
-    exportTemplates: () => JSON.stringify(get().templates, null, 2),
     setStorageError: (storageError) => set({ storageError }),
 
     loadInitial: () => {

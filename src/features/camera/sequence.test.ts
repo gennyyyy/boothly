@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { equal } from 'node:assert/strict'
-import { createSequence, flashDone, shotLabel, start, tick } from './sequence.ts'
+import { createSequence, flashDone, shotLabel, start, syncIdleSequence, tick } from './sequence.ts'
 import type { SequenceConfig, SequenceState } from './sequence.ts'
 
 const config = (patch: Partial<SequenceConfig> = {}): SequenceConfig => ({
@@ -26,6 +26,29 @@ test('a fresh sequence is idle at photo 1 with the configured total', () => {
   equal(state.remaining, 0)
   equal(state.retakeIndex, null)
   equal(shotLabel(state), 'Photo 1 of 4')
+})
+
+test('an idle sequence follows a changed photo count', () => {
+  const state = createSequence(config())
+  const synced = syncIdleSequence(state, config({ photoCount: 6 }))
+  equal(synced.total, 6)
+  equal(synced.phase, 'idle')
+  equal(synced.index, 0)
+})
+
+test('an idle sequence keeps its identity when the photo count is unchanged', () => {
+  const state = createSequence(config())
+  equal(syncIdleSequence(state, config()), state)
+})
+
+test('a sequence past idle keeps its own total', () => {
+  const countdown = start(createSequence(config()), config())
+  equal(syncIdleSequence(countdown, config({ photoCount: 6 })), countdown)
+})
+
+test('a retake keeps its own total', () => {
+  const retake = createSequence(config(), 2)
+  equal(syncIdleSequence(retake, config({ photoCount: 6 })), retake)
 })
 
 test('start enters a countdown of countdownSeconds', () => {

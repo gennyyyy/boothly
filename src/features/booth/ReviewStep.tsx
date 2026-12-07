@@ -4,8 +4,9 @@ import { BRAND } from '../../config/brand.ts'
 import { render } from '../../lib/compositor.ts'
 import { preloadDesignImages } from '../../lib/imageCache.ts'
 import { useBoothStore } from '../../store/boothStore.ts'
-import type { CapturedPhoto } from '../../types/design.ts'
-import { MAX_UPLOAD_FILES, photosFromFiles } from '../camera/captureFrame.ts'
+import type { CapturedPhoto, FilterId } from '../../types/design.ts'
+import { MAX_UPLOAD_FILES, photosFromFiles, reapplyFilter } from '../camera/captureFrame.ts'
+import { FilterPicker } from '../camera/FilterPicker.tsx'
 import { primaryButton, secondaryButton } from '../camera/styles.ts'
 import { UploadFallback } from '../camera/UploadFallback.tsx'
 import { BoothTemplatePicker } from './BoothTemplatePicker.tsx'
@@ -58,7 +59,45 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   const previewRef = useRef<HTMLDivElement | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [filterFailure, setFilterFailure] = useState<{ filter: FilterId; message: string } | null>(
+    null,
+  )
   const limit = Math.min(MAX_UPLOAD_FILES, settings.photoCount)
+  const filterMismatch = photos.some((photo) => photo.filter !== settings.filter)
+  const filterError = filterFailure?.filter === settings.filter ? filterFailure.message : null
+
+  // Bake the chosen filter into every mismatched photo, always from its raw `original`,
+  // so switching filters never stacks. A `cancelled` guard drops results from a filter
+  // the user has already moved on from.
+  useEffect(() => {
+    if (!filterMismatch || photos.length === 0) return
+    let cancelled = false
+
+    void (async () => {
+      try {
+        const next = await Promise.all(
+          photos.map((photo) =>
+            photo.filter === settings.filter ? photo : reapplyFilter(photo, settings.filter),
+          ),
+        )
+        if (cancelled) return
+        setFilterFailure(null)
+        setPhotos(next)
+      } catch {
+        // Keep the current bitmaps; a failed bake must never blank the review.
+        if (!cancelled) {
+          setFilterFailure({
+            filter: settings.filter,
+            message: 'The filter could not be applied. Your photos are unchanged.',
+          })
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [filterMismatch, photos, settings.filter, setPhotos])
 
   // The compositor draws from preloaded fonts/images only, so paint after both resolve.
   useEffect(() => {
@@ -105,7 +144,7 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
       setBusy(true)
       setNotice(null)
       try {
-        const next = await photosFromFiles(files, settings.filter, limit)
+        const next = await photosFromFiles(files, limit)
         if (next.length === 0) {
           setNotice('Those files could not be read as images. Try a JPG, PNG, or WebP file.')
           return
@@ -117,7 +156,7 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
         setBusy(false)
       }
     },
-    [settings.filter, limit, setPhotoCount, setPhotos],
+    [limit, setPhotoCount, setPhotos],
   )
 
   if (photos.length === 0) {
@@ -140,8 +179,17 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
         strip as it is.
       </p>
 
+      <section aria-labelledby="review-filter-heading">
+        <h3 id="review-filter-heading" className="text-base font-semibold">
+          Filter
+        </h3>
+        <div className="mt-2">
+          <FilterPicker />
+        </div>
+      </section>
+
       <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:items-start">
-        <div ref={previewRef} className="mx-auto w-full max-w-[320px] md:mx-0" />
+        <div ref={previewRef} className="mx-auto w-full max-w-[320px] md:mx-0 md:self-center" />
         <BoothTemplatePicker />
       </div>
 
@@ -170,7 +218,15 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
         <button type="button" className={secondaryButton} onClick={onRetakeAll}>
           Retake all
         </button>
-        <Link to="/result" className={primaryButton}>
+        <Link
+          to="/result"
+          className={`${primaryButton}${filterMismatch ? ' opacity-50' : ''}`}
+          aria-disabled={filterMismatch || undefined}
+          onClick={(event) => {
+            // Leaving mid-bake drops the filtered result: /result would keep raw photos.
+            if (filterMismatch) event.preventDefault()
+          }}
+        >
           Continue
         </Link>
       </div>
@@ -180,6 +236,16 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
       {busy && (
         <p role="status" className="text-sm text-gray-600">
           Processing photos…
+        </p>
+      )}
+      {filterMismatch && !filterError && (
+        <p role="status" className="text-sm text-gray-600">
+          Applying filter…
+        </p>
+      )}
+      {filterError && (
+        <p role="alert" className="text-sm text-red-700">
+          {filterError}
         </p>
       )}
       {notice && (
