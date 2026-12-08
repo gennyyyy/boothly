@@ -3,23 +3,8 @@ import { Logo } from '../components/Logo.tsx'
 import { primaryButtonClass, secondaryButtonClass } from '../components/ui.ts'
 import { BRAND } from '../config/brand.ts'
 import { TemplateLibrary } from '../features/designer/TemplateLibrary.tsx'
-import { useBoothStore } from '../store/boothStore.ts'
-import type { LayoutType } from '../types/design.ts'
-
-const LAYOUT_LABELS: Record<LayoutType, string> = {
-  vertical: 'vertical strip',
-  horizontal: 'horizontal strip',
-  'grid-2x2': '2×2 grid',
-  'grid-2x3': '2×3 grid',
-  polaroid: 'polaroid',
-  custom: 'custom layout',
-}
 
 export function HomePage() {
-  const settings = useBoothStore((state) => state.settings)
-  const layout = useBoothStore((state) => state.layout)
-  const startsWith = `${settings.photoCount} ${settings.photoCount === 1 ? 'photo' : 'photos'} · ${settings.countdownSeconds}s countdown · ${LAYOUT_LABELS[layout.type]}`
-
   return (
     <div className="space-y-10">
       <section
@@ -51,17 +36,13 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex flex-col gap-2">
-              <Link to="/booth" className={`${primaryButtonClass} w-full`}>
-                Start photo booth
-              </Link>
-              <Link to="/designer" className={`${secondaryButtonClass} w-full`}>
-                Design your own
-              </Link>
-            </div>
-            <p className="text-sm text-ink-muted">Starts with {startsWith}. Change it any time.</p>
-            <p className="text-sm text-ink-muted">{BRAND.privacyNote}</p>
+          <div className="flex flex-col gap-2">
+            <Link to="/booth" className={`${primaryButtonClass} w-full`}>
+              Start photo booth
+            </Link>
+            <Link to="/designer" className={`${secondaryButtonClass} w-full`}>
+              Design your own
+            </Link>
           </div>
         </div>
       </section>

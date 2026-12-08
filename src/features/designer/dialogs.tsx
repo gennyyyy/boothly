@@ -4,15 +4,21 @@ import { useEffect, useId, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { buttonClass, dangerButtonClass, inputClass, labelClass } from './ui.ts'
 
-function Modal({
+export function Modal({
   open,
   title,
   onClose,
+  panelClassName = '',
+  action,
   children,
 }: {
   open: boolean
   title: string
   onClose: () => void
+  /** Extra classes for the dialog panel, appended after the default width/surface. */
+  panelClassName?: string
+  /** Optional control rendered at the top right of the title. */
+  action?: ReactNode
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -42,11 +48,14 @@ function Modal({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-xl backdrop:bg-gray-900/40"
+      className={`m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-gray-200 bg-white p-4 text-gray-900 shadow-xl backdrop:bg-gray-900/40 ${panelClassName}`}
     >
-      <h2 id={titleId} className="text-base font-semibold">
-        {title}
-      </h2>
+      <div className="flex items-start justify-between gap-3">
+        <h2 id={titleId} className="text-base font-semibold">
+          {title}
+        </h2>
+        {action}
+      </div>
       <div className="mt-3">{children}</div>
     </dialog>
   )

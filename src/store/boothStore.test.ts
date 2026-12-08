@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import { deepEqual, equal, notEqual, ok } from 'node:assert/strict'
 import { useBoothStore } from './boothStore.ts'
+import { photoSlotCount } from '../lib/layouts.ts'
 import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
+import type { LayoutConfig, StripDesign } from '../types/design.ts'
 
 const photoSlots = () =>
   useBoothStore.getState().design.elements.filter((element) => element.type === 'photoSlot')
@@ -15,23 +17,17 @@ test('a fresh store starts on the first starter template', () => {
   equal(state.templateId, minimal.id)
   equal(state.layout, minimal.layout)
   equal(state.design, minimal.design)
-  equal(state.settings.photoCount, slotCount)
-  equal(photoSlots().length, state.settings.photoCount)
+  equal(photoSlotCount(state.design), slotCount)
+  equal(photoSlots().length, photoSlotCount(state.design))
+  equal(Object.hasOwn(state.settings, 'photoCount'), false)
 })
 
-test('setPhotoCount keeps photo slots in sync', () => {
-  useBoothStore.getState().setPhotoCount(6)
-
-  equal(useBoothStore.getState().settings.photoCount, 6)
-  equal(photoSlots().length, 6)
-})
-
-test('applyLayoutPreset sets the preset layout and its suggested count', () => {
+test('applyLayoutPreset sets the preset layout and its slot count', () => {
   useBoothStore.getState().applyLayoutPreset('grid-2x3')
 
   const state = useBoothStore.getState()
   equal(state.layout.type, 'grid-2x3')
-  equal(state.settings.photoCount, 6)
+  equal(photoSlotCount(state.design), 6)
   equal(photoSlots().length, 6)
 })
 
@@ -56,4 +52,64 @@ test('a new design change after undo clears the redo stack', () => {
 
   store.getState().updateDesign({ dateStamp: false })
   equal(store.getState().history.future.length, 0)
+})
+
+test('replaceDesign applies a snapshot and clears template, selection, and history', () => {
+  const store = useBoothStore
+  const layout: LayoutConfig = {
+    type: 'custom',
+    columns: 1,
+    rows: 4,
+    gap: 12,
+    padding: 40,
+    slotAspectRatio: 4 / 3,
+    slotCornerRadius: 6,
+    slotBorder: { color: '#111827', width: 0, style: 'none' },
+  }
+  const design: StripDesign = {
+    canvasWidth: 600,
+    canvasHeight: 1800,
+    background: { type: 'solid', color: '#FFFFFF' },
+    frame: { style: 'none', color: '#111827', width: 0, cornerRadius: 0 },
+    elements: [
+      {
+        id: 'guided-title',
+        type: 'text',
+        x: 40,
+        y: 12,
+        width: 520,
+        height: 46,
+        rotation: 0,
+        zIndex: 100,
+        locked: false,
+        props: {
+          text: 'Hello',
+          font: 'Inter',
+          size: 34,
+          color: '#111827',
+          weight: 600,
+          align: 'center',
+          letterSpacing: 8,
+          outline: null,
+          shadow: null,
+        },
+      },
+    ],
+    footerText: '{{brand}}',
+    dateStamp: false,
+  }
+
+  // Dirty the store first so the reset assertions below mean something.
+  store.getState().updateDesign({ footerText: 'before replaceDesign' })
+  store.getState().selectElement('guided-title')
+  ok(store.getState().history.past.length > 0)
+
+  store.getState().replaceDesign(layout, design)
+
+  const state = store.getState()
+  equal(state.layout, layout)
+  equal(state.design, design)
+  equal(state.templateId, null)
+  equal(state.selectedElementId, null)
+  deepEqual(state.history, { past: [], future: [] })
 })

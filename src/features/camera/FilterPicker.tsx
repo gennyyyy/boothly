@@ -1,18 +1,9 @@
 import { FILTER_CSS } from '../../lib/filters.ts'
 import { useBoothStore } from '../../store/boothStore.ts'
 import type { FilterId } from '../../types/design.ts'
+import { FILTER_LABELS } from './filterLabels.ts'
 
 const FILTERS: FilterId[] = ['none', 'bw', 'sepia', 'vintage', 'warm', 'cool', 'highContrast']
-
-const FILTER_LABELS: Record<FilterId, string> = {
-  none: 'None',
-  bw: 'B&W',
-  sepia: 'Sepia',
-  vintage: 'Vintage',
-  warm: 'Warm',
-  cool: 'Cool',
-  highContrast: 'Contrast',
-}
 
 const SWATCH = 'linear-gradient(135deg, #fbbf24 0%, #f472b6 45%, #38bdf8 100%)'
 

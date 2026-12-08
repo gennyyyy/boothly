@@ -20,7 +20,7 @@ const SCALE_OPTIONS = [
   { value: '3', label: '3×' },
 ] as const
 
-type Busy = 'download' | 'print' | null
+type Busy = 'download' | 'print' | 'print2' | null
 
 export function ExportPanel() {
   const design = useBoothStore((state) => state.design)
@@ -99,11 +99,21 @@ export function ExportPanel() {
         >
           {busy === 'print' ? 'Preparing…' : 'Download print sheet (4×6)'}
         </button>
+        <button
+          type="button"
+          className={secondaryButton}
+          disabled={busy !== null}
+          onClick={() =>
+            void run('print2', () => exportPrintSheet(design, layout, bitmaps(), 'dye-sub'))
+          }
+        >
+          {busy === 'print2' ? 'Preparing…' : 'Download 2-up cut sheet'}
+        </button>
       </div>
 
       <p className={hintClass}>
-        Strip-shaped designs print two copies side by side on one 4×6 sheet; other shapes print
-        once, centered.
+        The 4×6 print sheet keeps a home-printer margin; strip-shaped designs print two copies
+        side by side. The 2-up cut sheet is borderless with no gap, sized for dye-sub printers.
       </p>
 
       {busy && (

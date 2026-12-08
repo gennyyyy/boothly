@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BRAND } from '../../config/brand.ts'
 import { render } from '../../lib/compositor.ts'
+import { photoSlotCount } from '../../lib/layouts.ts'
 import { preloadDesignImages } from '../../lib/imageCache.ts'
 import { useBoothStore } from '../../store/boothStore.ts'
 import type { CapturedPhoto, FilterId } from '../../types/design.ts'
@@ -53,7 +54,6 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   const design = useBoothStore((state) => state.design)
   const layout = useBoothStore((state) => state.layout)
   const settings = useBoothStore((state) => state.settings)
-  const setPhotoCount = useBoothStore((state) => state.setPhotoCount)
   const setPhotos = useBoothStore((state) => state.setPhotos)
 
   const previewRef = useRef<HTMLDivElement | null>(null)
@@ -62,7 +62,7 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   const [filterFailure, setFilterFailure] = useState<{ filter: FilterId; message: string } | null>(
     null,
   )
-  const limit = Math.min(MAX_UPLOAD_FILES, settings.photoCount)
+  const limit = Math.min(MAX_UPLOAD_FILES, photoSlotCount(design))
   const filterMismatch = photos.some((photo) => photo.filter !== settings.filter)
   const filterError = filterFailure?.filter === settings.filter ? filterFailure.message : null
 
@@ -149,14 +149,13 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
           setNotice('Those files could not be read as images. Try a JPG, PNG, or WebP file.')
           return
         }
-        // Replacing the whole set trims the strip to the uploaded count (no placeholders).
-        setPhotoCount(next.length)
+        // Replacing the whole set keeps the template's slots; missing shots stay as placeholders.
         setPhotos(next)
       } finally {
         setBusy(false)
       }
     },
-    [limit, setPhotoCount, setPhotos],
+    [limit, setPhotos],
   )
 
   if (photos.length === 0) {

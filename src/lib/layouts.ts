@@ -16,11 +16,11 @@ const border = (): SlotBorder => ({ ...NO_BORDER })
  */
 export const LAYOUT_PRESETS: Record<LayoutType, LayoutConfig> = {
   vertical: {
-    type: 'vertical', columns: 1, rows: 4, gap: 8, padding: 16,
+    type: 'vertical', columns: 1, rows: 4, gap: 8, padding: 36,
     slotAspectRatio: 4 / 3, slotCornerRadius: 0, slotBorder: border(),
   },
   horizontal: {
-    type: 'horizontal', columns: 4, rows: 1, gap: 8, padding: 16,
+    type: 'horizontal', columns: 4, rows: 1, gap: 8, padding: 36,
     slotAspectRatio: 4 / 3, slotCornerRadius: 0, slotBorder: border(),
   },
   'grid-2x2': {
@@ -57,6 +57,11 @@ export function suggestedPhotoCount(layout: LayoutConfig): number {
     case 'custom':
       return clampPhotoCount(layout.columns * layout.rows)
   }
+}
+
+/** Photos the booth shoots for this design: its photo-slot count, clamped 1–8. */
+export function photoSlotCount(design: StripDesign): number {
+  return clampPhotoCount(design.elements.filter((element) => element.type === 'photoSlot').length)
 }
 
 /**
@@ -98,7 +103,8 @@ export function slotRects(design: StripDesign, layout: LayoutConfig, photoCount:
   const padding = Math.max(0, Number.isFinite(layout.padding) ? layout.padding : 0)
   const captionSpace = layout.type === 'polaroid' ? POLAROID_CAPTION_SPACE : 0
 
-  const hasFooter = design.footerText.trim().length > 0
+  const hasFooter =
+    design.footerText.trim().length > 0 && design.footerPosition === undefined
   const footerSpace = footerMetrics(
     design.canvasWidth,
     design.canvasHeight,
@@ -155,4 +161,27 @@ export function syncSlots(design: StripDesign, layout: LayoutConfig, photoCount:
     ...design,
     elements: [...design.elements.filter((element) => element.type !== 'photoSlot'), ...slots],
   }
+}
+
+/**
+ * Width/height of the photo slot at reading order `index` (sort by y, then x — the
+ * same order the compositor maps photos in), falling back to `layout.slotAspectRatio`
+ * when the design has no usable slot, then to 1.
+ */
+export function photoSlotAspect(design: StripDesign, layout: LayoutConfig, index = 0): number {
+  const fallback =
+    Number.isFinite(layout.slotAspectRatio) && layout.slotAspectRatio > 0
+      ? layout.slotAspectRatio
+      : 1
+  const slots = design.elements
+    .filter((element) => element.type === 'photoSlot')
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+  if (slots.length === 0) return fallback
+
+  const safeIndex = Number.isFinite(index)
+    ? Math.min(slots.length - 1, Math.max(0, Math.floor(index)))
+    : 0
+  const slot = slots[safeIndex]
+  const aspect = slot.width / slot.height
+  return Number.isFinite(aspect) && aspect > 0 ? aspect : fallback
 }

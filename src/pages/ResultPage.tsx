@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom'
 import { secondaryButtonClass } from '../components/ui.ts'
 import { BRAND } from '../config/brand.ts'
 import { ExportPanel } from '../features/result/ExportPanel.tsx'
-import { QuickEditPanel } from '../features/result/QuickEditPanel.tsx'
 import { ResultPreview } from '../features/result/ResultPreview.tsx'
 import { useBoothStore } from '../store/boothStore.ts'
 
@@ -27,7 +26,7 @@ export function ResultPage() {
         <div className="space-y-1">
           <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">Your strip</h1>
           <p className="text-sm text-ink-muted">
-            Adjust the look, then download it. {BRAND.privacyNote}
+            Download your strip when you're ready. {BRAND.privacyNote}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -44,10 +43,7 @@ export function ResultPage() {
         <div className="lg:sticky lg:top-24">
           <ResultPreview />
         </div>
-        <div className="space-y-4">
-          <ExportPanel />
-          <QuickEditPanel />
-        </div>
+        <ExportPanel />
       </div>
 
       <p className="rounded-2xl border border-line bg-raised p-4 text-sm text-ink-muted">

@@ -1,6 +1,6 @@
 /**
- * Photo-slot mutations that keep the store invariant `settings.photoCount === slot count`
- * while preserving hand-placed slot geometry.
+ * Photo-slot mutations that preserve hand-placed slot geometry. The design's slot count is
+ * the photo count, so no separate value needs syncing.
  */
 
 import { slotRects } from '../../lib/layouts.ts'
@@ -20,19 +20,9 @@ const nextSlotId = (elements: readonly DesignElement[]): string => {
   return `slot-${index}`
 }
 
-/**
- * Re-applies the authored element list and syncs the photo count.
- *
- * ponytail: the store exposes no "change photoCount without regenerating slots" action,
- * so `setPhotoCount` (the only invariant funnel) rebuilds the slots from the layout and
- * the authored list is restored immediately afterwards. Side effect: a slot add/remove
- * resets undo history, because a count change does. A dedicated store action would
- * replace this pair.
- */
+/** Re-applies the authored element list; the slot count is derived from it. */
 function applyAuthoredSlots(elements: DesignElement[]): void {
-  const store = useBoothStore.getState()
-  store.setPhotoCount(slotElements(elements).length)
-  store.updateDesign({ elements }, false)
+  useBoothStore.getState().updateDesign({ elements }, false)
 }
 
 /** Adds one photo slot in the next grid position of the current layout (max 8). */

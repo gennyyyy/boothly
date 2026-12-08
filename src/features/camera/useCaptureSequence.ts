@@ -11,6 +11,8 @@ const FLASH_MS = 220
 
 interface Options {
   settings: BoothSettings
+  /** Shots this run takes: the design's photo-slot count. */
+  photoCount: number
   retakeIndex: number | null
   videoEl: RefObject<HTMLVideoElement | null>
   onPhoto: (photo: CapturedPhoto, index: number) => void
@@ -24,8 +26,8 @@ export interface CaptureSequenceApi {
   begin: () => void
 }
 
-const toConfig = (settings: BoothSettings): SequenceConfig => ({
-  photoCount: settings.photoCount,
+const toConfig = (settings: BoothSettings, photoCount: number): SequenceConfig => ({
+  photoCount,
   countdownSeconds: settings.countdownSeconds,
   intervalSeconds: settings.intervalSeconds,
   autoAdvance: settings.autoAdvance,
@@ -39,6 +41,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
  */
 export function useCaptureSequence({
   settings,
+  photoCount,
   retakeIndex,
   videoEl,
   onPhoto,
@@ -46,7 +49,7 @@ export function useCaptureSequence({
   onError,
 }: Options): CaptureSequenceApi {
   const settingsRef = useRef(settings)
-  const config = toConfig(settings)
+  const config = toConfig(settings, photoCount)
   const configRef = useRef(config)
   const onPhotoRef = useRef(onPhoto)
   const onCompleteRef = useRef(onComplete)
@@ -54,7 +57,7 @@ export function useCaptureSequence({
 
   useEffect(() => {
     settingsRef.current = settings
-    configRef.current = toConfig(settings)
+    configRef.current = toConfig(settings, photoCount)
     onPhotoRef.current = onPhoto
     onCompleteRef.current = onComplete
     onErrorRef.current = onError
@@ -70,10 +73,10 @@ export function useCaptureSequence({
     }
   }, [])
 
-  // The capture step edits the photo count while idle; keep the run total in step.
+  // The design's slot count changes while idle (template/layout switch); keep the run total in step.
   useEffect(() => {
     setState((current) => syncIdleSequence(current, configRef.current))
-  }, [settings.photoCount])
+  }, [photoCount])
 
   const shoot = useCallback(
     async (flash: SequenceState) => {

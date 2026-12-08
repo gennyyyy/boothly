@@ -1,4 +1,4 @@
-# Boothly
+# Lovelle
 
 A privacy-first photo booth — snap, style, and strip it your way. Photos never leave your device.
 
@@ -48,7 +48,7 @@ src/
 │   ├── camera/            useCamera, capture sequence, settings panel, uploads
 │   ├── booth/             the capture → review step screens
 │   ├── designer/          editor canvas, toolbox, properties, layers, template library
-│   └── result/            preview, quick edits, download panel
+│   └── result/            preview, download panel
 ├── components/            shell pieces: Logo, Stepper, ThemeToggle, StorageBanner, ErrorBoundary
 ├── pages/                 one component per route
 ├── templates/             six starter templates
@@ -78,8 +78,10 @@ name. UI copy reads `BRAND.*`, the compositor resolves the `{{brand}}` token in 
 and text elements before drawing, and `npm run check:brand` fails any leak.
 
 **Flow.** HashRouter routes: `/` (hero + template library), `/booth` (capture →
-review), `/result` (guarded by captured photos), and `/designer` with an optional
-`/designer/:templateId` — the designer needs the full viewport, so the shell widens for it.
+review), `/result` (guarded by captured photos), `/designer` (the five-step guided
+designer), `/designer/advanced` (the full canvas editor), and `/designer/:templateId`
+(that editor for a saved or starter template) — the designer needs the full viewport, so
+the shell widens for it.
 
 **How the phases map.** P0 foundation (types, store, storage, router) · P1 camera capture,
 compositor/layouts, design maker basics · P2 templates and persistence · P3 export and result

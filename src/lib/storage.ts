@@ -7,8 +7,10 @@ import type {
   FrameDesign,
   LayoutConfig,
   LayoutType,
+  SeasonWindow,
   StripDesign,
   Template,
+  TemplatePackRef,
 } from '../types/design.ts'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -28,6 +30,11 @@ const ALIGNS = ['left', 'center', 'right'] as const
 const SHAPES = ['rect', 'circle', 'star', 'heart', 'line'] as const
 const ELEMENT_TYPES = ['text', 'sticker', 'shape', 'image', 'photoSlot'] as const
 
+/** Template metadata facets: `facet:value`, lowercase, one colon. */
+const TAG_PATTERN = /^[a-z0-9-]+:[a-z0-9-]+$/
+/** 'MM-DD' within a calendar year; `from <= to` is the string-comparison check. */
+const MONTH_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x)
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
@@ -46,7 +53,7 @@ const clamp = (n: number, min: number, max: number): number => Math.min(max, Mat
 function parseSettings(x: unknown): Result<BoothSettings> {
   if (
     !isRecord(x) ||
-    !isNum(x.photoCount) || !isNum(x.countdownSeconds) || !isNum(x.intervalSeconds) ||
+    !isNum(x.countdownSeconds) || !isNum(x.intervalSeconds) ||
     typeof x.mirrorPreview !== 'boolean' || typeof x.autoAdvance !== 'boolean' ||
     typeof x.soundEnabled !== 'boolean' || !oneOf(FILTER_IDS, x.filter) ||
     !oneOf(['light', 'dark', 'system'] as const, x.theme)
@@ -54,7 +61,6 @@ function parseSettings(x: unknown): Result<BoothSettings> {
     return { ok: false, error: 'settings: invalid shape' }
   }
   return ok({
-    photoCount: clamp(Math.round(x.photoCount), 1, 8),
     countdownSeconds: clamp(x.countdownSeconds, 0, 10),
     intervalSeconds: clamp(x.intervalSeconds, 0, 10),
     mirrorPreview: x.mirrorPreview,
@@ -213,6 +219,10 @@ function validateElements(x: unknown): x is DesignElement[] {
   return true
 }
 
+function validateFooterPosition(x: unknown): x is { x: number; y: number } {
+  return isRecord(x) && isNumIn(x.x, 0, 4000) && isNumIn(x.y, 0, 4000)
+}
+
 function validateDesign(x: unknown): x is StripDesign {
   return (
     isRecord(x) &&
@@ -220,9 +230,36 @@ function validateDesign(x: unknown): x is StripDesign {
     isInt(x.canvasHeight, 200, 4000) &&
     isStr(x.footerText) && x.footerText.length <= 200 &&
     typeof x.dateStamp === 'boolean' &&
+    (x.footerPosition === undefined || validateFooterPosition(x.footerPosition)) &&
     validateBackground(x.background) &&
     validateFrame(x.frame) &&
     validateElements(x.elements)
+  )
+}
+
+function validateTags(x: unknown): x is readonly string[] {
+  return (
+    Array.isArray(x) &&
+    x.length >= 1 && x.length <= 6 &&
+    x.every((tag) => isStr(tag) && tag.length <= 24 && TAG_PATTERN.test(tag))
+  )
+}
+
+function validatePackRef(x: unknown): x is TemplatePackRef {
+  return (
+    isRecord(x) &&
+    isStr(x.id) && x.id !== '' && x.id.length <= 40 &&
+    isStr(x.name) && x.name !== '' && x.name.length <= 40 &&
+    isInt(x.order, 0, Number.MAX_SAFE_INTEGER)
+  )
+}
+
+function validateSeason(x: unknown): x is SeasonWindow {
+  return (
+    isRecord(x) &&
+    isStr(x.from) && MONTH_DAY.test(x.from) &&
+    isStr(x.to) && MONTH_DAY.test(x.to) &&
+    x.from <= x.to
   )
 }
 
@@ -235,6 +272,17 @@ export function validateTemplate(x: unknown): Result<Template> {
   if (x.thumbnail !== null && !isStr(x.thumbnail)) return { ok: false, error: 'template: invalid thumbnail' }
   if (!validateLayout(x.layout)) return { ok: false, error: 'template: invalid layout' }
   if (!validateDesign(x.design)) return { ok: false, error: 'template: invalid design' }
+  // Optional metadata is validated only when present, so old saved templates keep loading.
+  if (x.tags !== undefined && !validateTags(x.tags)) return { ok: false, error: 'template: invalid tags' }
+  if (
+    x.recommendedFilter !== undefined && x.recommendedFilter !== null &&
+    !oneOf(FILTER_IDS, x.recommendedFilter)
+  ) {
+    return { ok: false, error: 'template: invalid recommendedFilter' }
+  }
+  if (x.pack !== undefined && !validatePackRef(x.pack)) return { ok: false, error: 'template: invalid pack' }
+  if (x.season !== undefined && !validateSeason(x.season)) return { ok: false, error: 'template: invalid season' }
+
   return ok({
     id: x.id,
     name: x.name,
@@ -242,5 +290,10 @@ export function validateTemplate(x: unknown): Result<Template> {
     design: x.design,
     thumbnail: x.thumbnail,
     createdAt: x.createdAt,
+    // Conditional spreads: absent metadata leaves the key off entirely (deepEqual-safe).
+    ...(x.tags !== undefined ? { tags: x.tags } : {}),
+    ...(x.recommendedFilter !== undefined ? { recommendedFilter: x.recommendedFilter } : {}),
+    ...(x.pack !== undefined ? { pack: x.pack } : {}),
+    ...(x.season !== undefined ? { season: x.season } : {}),
   })
 }

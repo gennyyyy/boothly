@@ -13,9 +13,11 @@ import {
 } from '../features/designer/elements.ts'
 import type { UploadedImage } from '../features/designer/imageUpload.ts'
 import { NameDialog } from '../features/designer/dialogs.tsx'
+import { YourDesignsDialog } from '../features/designer/YourDesignsDialog.tsx'
 import { addPhotoSlot, duplicateElementSafely, removeElementSafely } from '../features/designer/slots.ts'
 import { buttonClass, hintClass, segmentedButtonClass } from '../features/designer/ui.ts'
 import { useDesignerShortcuts } from '../features/designer/useDesignerShortcuts.ts'
+import { fitDesign } from '../lib/fit.ts'
 import { useBoothStore } from '../store/boothStore.ts'
 import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
 import type { ElementPatch } from '../store/boothStore.ts'
@@ -73,6 +75,7 @@ export function DesignerPage() {
   const [tab, setTab] = useState<Tab>('add')
   const [savingTemplate, setSavingTemplate] = useState(false)
   const [savedTemplate, setSavedTemplate] = useState<string | null>(null)
+  const [designsOpen, setDesignsOpen] = useState(false)
 
   const appliedTemplate = useRef<string | null>(null)
   const resolvedTemplate = templateId
@@ -94,6 +97,9 @@ export function DesignerPage() {
   }, [templateId, resolvedTemplate, applyTemplate, discard])
 
   const missingTemplate = templateId !== undefined && resolvedTemplate === undefined
+
+  // The editor keeps the reference canvas; outputs (preview, download) are fitted.
+  const fitted = fitDesign(preview, layout)
 
   const element = preview.elements.find((candidate) => candidate.id === selectedElementId) ?? null
   const slotIds = preview.elements
@@ -193,7 +199,8 @@ export function DesignerPage() {
         <div>
           <h1 className="font-display text-2xl tracking-tight text-ink">Design maker</h1>
           <p className={hintClass}>
-            {preview.canvasWidth} × {preview.canvasHeight} px · {preview.elements.length} elements
+            Reference {preview.canvasWidth} × {preview.canvasHeight} px · Output{' '}
+            {fitted.canvasWidth} × {fitted.canvasHeight} px · {preview.elements.length} elements
             {templateId ? ` · template ${templateId}` : ''}
           </p>
         </div>
@@ -216,6 +223,12 @@ export function DesignerPage() {
               Redo
             </button>
           </div>
+          <Link to="/designer" className={buttonClass}>
+            Guided setup
+          </Link>
+          <button type="button" className={buttonClass} onClick={() => setDesignsOpen(true)}>
+            Your designs
+          </button>
           <button
             type="button"
             className={buttonClass}
@@ -322,6 +335,8 @@ export function DesignerPage() {
           </div>
         </div>
       </div>
+
+      <YourDesignsDialog open={designsOpen} onClose={() => setDesignsOpen(false)} />
 
       <NameDialog
         open={savingTemplate}

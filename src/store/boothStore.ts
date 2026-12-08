@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { newId } from '../lib/id.ts'
-import { LAYOUT_PRESETS, clampPhotoCount, suggestedPhotoCount, syncSlots } from '../lib/layouts.ts'
+import { LAYOUT_PRESETS, photoSlotCount, suggestedPhotoCount, syncSlots } from '../lib/layouts.ts'
 import { loadSettings, loadTemplates, saveSettings, saveTemplates } from '../lib/storage.ts'
 import { STARTER_TEMPLATES } from '../templates/starterTemplates.ts'
 import type {
@@ -46,9 +46,9 @@ export interface BoothActions {
   setPhotos: (photos: CapturedPhoto[]) => void
   retakeSlot: (index: number, photo: CapturedPhoto) => void
   applyTemplate: (template: Template) => void
+  replaceDesign: (layout: LayoutConfig, design: StripDesign) => void
   applyLayoutPreset: (type: LayoutType) => void
   setLayout: (patch: Partial<LayoutConfig>) => void
-  setPhotoCount: (count: number) => void
   updateDesign: (patch: Partial<StripDesign>, history?: boolean) => void
   addElement: (element: DesignElement) => void
   updateElement: (id: string, patch: ElementPatch) => void
@@ -73,11 +73,7 @@ const isPhotoSlot = (element: DesignElement): boolean => element.type === 'photo
 /** A fresh store starts on the first starter (Minimal); the picker derives its selection from it. */
 const DEFAULT_TEMPLATE = STARTER_TEMPLATES[0]
 
-/** Derived, never hardcoded: keeps `photoCount === photoSlot count` true on first render. */
-const DEFAULT_PHOTO_COUNT = DEFAULT_TEMPLATE.design.elements.filter(isPhotoSlot).length
-
 const DEFAULT_SETTINGS: BoothSettings = {
-  photoCount: DEFAULT_PHOTO_COUNT,
   countdownSeconds: 3,
   intervalSeconds: 2,
   mirrorPreview: true,
@@ -109,16 +105,6 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
     if (!result.ok) set({ storageError: result.error })
   }
 
-  // The photoCount → photoSlot invariant is enforced here and nowhere else.
-  const changePhotoCount = (state: BoothState, count: number) => {
-    const photoCount = clampPhotoCount(count)
-    return {
-      settings: { ...state.settings, photoCount },
-      design: syncSlots(state.design, state.layout, photoCount),
-      history: { past: [], future: [] },
-    }
-  }
-
   return {
     settings: DEFAULT_SETTINGS,
     photos: [],
@@ -133,10 +119,6 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
     storageError: null,
 
     setSetting: (key, value) => {
-      if (key === 'photoCount') {
-        get().setPhotoCount(Number(value))
-        return
-      }
       set((state) => {
         const settings: BoothSettings = { ...state.settings }
         settings[key] = value
@@ -159,32 +141,35 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
 
     applyTemplate: (template) => {
       const slotCount = template.design.elements.filter(isPhotoSlot).length
-      const photoCount = clampPhotoCount(slotCount || suggestedPhotoCount(template.layout))
-      set((state) => ({
+      set({
         templateId: template.id,
         layout: template.layout,
-        settings: { ...state.settings, photoCount },
         // Keep the template's authored slot geometry; only regenerate when it is unusable.
         design:
           slotCount > 0 && slotCount <= 8
             ? template.design
-            : syncSlots(template.design, template.layout, photoCount),
+            : syncSlots(template.design, template.layout, suggestedPhotoCount(template.layout)),
         selectedElementId: null,
         history: { past: [], future: [] },
-      }))
-      persistSettings(get().settings)
+      })
     },
+
+    replaceDesign: (layout, design) =>
+      set({
+        layout,
+        design,
+        templateId: null,
+        selectedElementId: null,
+        history: { past: [], future: [] },
+      }),
 
     applyLayoutPreset: (type) => {
       const layout = LAYOUT_PRESETS[type]
-      const photoCount = suggestedPhotoCount(layout)
       set((state) => ({
         layout,
-        settings: { ...state.settings, photoCount },
-        design: syncSlots(state.design, layout, photoCount),
+        design: syncSlots(state.design, layout, suggestedPhotoCount(layout)),
         history: { past: [], future: [] },
       }))
-      persistSettings(get().settings)
     },
 
     setLayout: (patch) => {
@@ -192,15 +177,10 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
         const layout: LayoutConfig = { ...state.layout, ...patch }
         return {
           layout,
-          design: syncSlots(state.design, layout, state.settings.photoCount),
+          design: syncSlots(state.design, layout, photoSlotCount(state.design)),
           history: { past: [], future: [] },
         }
       })
-    },
-
-    setPhotoCount: (count) => {
-      set((state) => changePhotoCount(state, count))
-      persistSettings(get().settings)
     },
 
     updateDesign: (patch, history = true) =>
@@ -364,9 +344,7 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
       const patch: Partial<BoothState> = {}
 
       if (settingsResult.ok && settingsResult.value) {
-        const settings = settingsResult.value
-        patch.settings = settings
-        patch.design = syncSlots(get().design, get().layout, settings.photoCount)
+        patch.settings = settingsResult.value
       } else if (!settingsResult.ok) {
         errors.push(`settings: ${settingsResult.error}`)
       }

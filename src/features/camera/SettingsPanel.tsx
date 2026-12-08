@@ -89,15 +89,6 @@ export function SettingsPanel() {
     <section aria-label="Photo settings" className={card}>
       <div className="space-y-5">
         <RangeSetting
-          id="setting-photo-count"
-          label="Photos per strip"
-          value={settings.photoCount}
-          min={1}
-          max={8}
-          suffix=""
-          onChange={(value) => setSetting('photoCount', value)}
-        />
-        <RangeSetting
           id="setting-countdown"
           label="Countdown"
           value={settings.countdownSeconds}

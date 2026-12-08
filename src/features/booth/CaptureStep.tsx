@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { BRAND } from '../../config/brand.ts'
+import { photoSlotAspect, photoSlotCount } from '../../lib/layouts.ts'
 import { useBoothStore } from '../../store/boothStore.ts'
 import type { CapturedPhoto } from '../../types/design.ts'
 import { CameraSetup } from '../camera/CameraSetup.tsx'
@@ -20,8 +21,9 @@ interface Props {
 /** Capture step: live preview, countdown/flash overlays, sequence controls, upload fallback. */
 export function CaptureStep({ camera, retakeIndex }: Props) {
   const settings = useBoothStore((state) => state.settings)
+  const design = useBoothStore((state) => state.design)
+  const layout = useBoothStore((state) => state.layout)
   const setSetting = useBoothStore((state) => state.setSetting)
-  const setPhotoCount = useBoothStore((state) => state.setPhotoCount)
   const setPhotos = useBoothStore((state) => state.setPhotos)
   const retakeSlot = useBoothStore((state) => state.retakeSlot)
   const setBoothStep = useBoothStore((state) => state.setBoothStep)
@@ -30,7 +32,8 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const collected = useRef<(CapturedPhoto | undefined)[]>([])
-  const limit = Math.min(MAX_UPLOAD_FILES, settings.photoCount)
+  const photoCount = photoSlotCount(design)
+  const limit = Math.min(MAX_UPLOAD_FILES, photoCount)
 
   const finish = useCallback(() => {
     stop()
@@ -51,6 +54,7 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
 
   const { state, begin } = useCaptureSequence({
     settings,
+    photoCount,
     retakeIndex,
     videoEl: camera.videoEl,
     onPhoto,
@@ -82,21 +86,21 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
           finish()
           return
         }
-        // Full-set upload: trim the strip to what was read so no placeholder slots remain.
-        setPhotoCount(next.length)
+        // Full-set upload: keep the template's slots; missing shots stay as placeholders.
         setPhotos(next)
         finish()
       } finally {
         setBusy(false)
       }
     },
-    [retakeIndex, limit, retakeSlot, setPhotoCount, setPhotos, finish],
+    [retakeIndex, limit, retakeSlot, setPhotos, finish],
   )
 
   const cancel = (): void => setBoothStep('review')
   const uploadMax = retakeIndex === null ? limit : 1
   const running =
     state.phase === 'countdown' || state.phase === 'interval' || state.phase === 'flash'
+  const previewAspect = photoSlotAspect(design, layout, state.index)
 
   return (
     <div className="space-y-5">
@@ -117,10 +121,16 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
 
       {camera.status === 'ready' ? (
         <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-xl bg-black">
+          <div
+            className="relative mx-auto max-h-[70vh] overflow-hidden rounded-xl bg-black"
+            style={{
+              aspectRatio: previewAspect,
+              maxWidth: `calc(70vh * ${previewAspect})`,
+            }}
+          >
             <video
               ref={camera.attachVideo}
-              className="block max-h-[70vh] w-full object-contain"
+              className="absolute inset-0 h-full w-full object-cover"
               style={{ transform: settings.mirrorPreview ? 'scaleX(-1)' : undefined }}
               autoPlay
               muted

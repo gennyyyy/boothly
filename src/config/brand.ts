@@ -3,13 +3,13 @@
  * Erasable-only TS syntax so `node --test` runs it directly (Node 24 type stripping).
  */
 export const BRAND = {
-  name: 'Boothly',
-  tagline: 'Snap, style, and strip it your way.',
-  shortName: 'Boothly',
-  domain: 'boothly.app', // placeholder
-  storagePrefix: 'boothly',
-  previousStoragePrefixes: [] as string[], // old prefixes migrated at boot after a rename
-  exportFilePrefix: 'boothly',
+  name: 'Lovelle',
+  tagline: 'captured with love',
+  shortName: 'Lovelle',
+  domain: 'lovelle.app', // placeholder
+  storagePrefix: 'lovelle',
+  previousStoragePrefixes: ['boothly'] as string[], // old prefixes migrated at boot after a rename
+  exportFilePrefix: 'lovelle',
   privacyNote: 'Photos never leave your device.',
   themeColor: '#FFF4F7', // matches --color-page (light) for browser chrome + manifest
 } as const

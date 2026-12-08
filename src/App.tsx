@@ -9,6 +9,7 @@ import { ThemeToggle } from './components/ThemeToggle.tsx'
 import { DARK_QUERY, resolveTheme } from './lib/theme.ts'
 import { BoothPage } from './pages/BoothPage.tsx'
 import { DesignerPage } from './pages/DesignerPage.tsx'
+import { GuidedDesignerPage } from './pages/GuidedDesignerPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { ResultPage } from './pages/ResultPage.tsx'
 import { useBoothStore } from './store/boothStore.ts'
@@ -125,7 +126,8 @@ function AppShell() {
                 </RequirePhotos>
               }
             />
-            <Route path="/designer" element={<DesignerPage />} />
+            <Route path="/designer" element={<GuidedDesignerPage />} />
+            <Route path="/designer/advanced" element={<DesignerPage />} />
             <Route path="/designer/:templateId" element={<DesignerPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -47,7 +47,6 @@ function throwingStorage(): Storage {
 }
 
 const settings = (): BoothSettings => ({
-  photoCount: 6,
   countdownSeconds: 5,
   intervalSeconds: 1,
   mirrorPreview: false,
@@ -60,7 +59,8 @@ const settings = (): BoothSettings => ({
 const validTemplate = (): Template => ({
   id: 'tpl-1',
   name: 'Test template',
-  layout: LAYOUT_PRESETS['grid-2x3'],
+  // Own copy: tests below mutate layout fields, and the presets object is shared.
+  layout: structuredClone(LAYOUT_PRESETS['grid-2x3']),
   design: syncSlots(
     {
       canvasWidth: 600,
@@ -78,6 +78,12 @@ const validTemplate = (): Template => ({
   createdAt: '2026-12-07T00:00:00.000Z',
 })
 
+/** Old-shape template JSON plus arbitrary metadata, as a stranger's import would look. */
+const withMetadata = (metadata: Record<string, unknown>): Record<string, unknown> => ({
+  ...(JSON.parse(JSON.stringify(validTemplate())) as Record<string, unknown>),
+  ...metadata,
+})
+
 test('settings round-trip through storage', () => {
   const storage = fakeStorage()
 
@@ -92,6 +98,16 @@ test('loading settings with nothing stored reports absence, not failure', () => 
   deepEqual(loadSettings(fakeStorage()), { ok: true, value: null })
 })
 
+test('legacy settings with a photoCount field still load without it', () => {
+  const legacy = { ...settings(), photoCount: 6 }
+  const storage = fakeStorage({ [storageKey('settings')]: JSON.stringify(legacy) })
+
+  const loaded = loadSettings(storage)
+  ok(loaded.ok)
+  deepEqual(loaded.value, settings())
+  equal(loaded.value !== null && Object.hasOwn(loaded.value, 'photoCount'), false)
+})
+
 test('templates round-trip through storage', () => {
   const storage = fakeStorage()
   const templates = [validTemplate()]
@@ -101,6 +117,47 @@ test('templates round-trip through storage', () => {
   const loaded = loadTemplates(storage)
   ok(loaded.ok)
   deepEqual(loaded.value, templates)
+})
+
+test('footer position round-trips through storage', () => {
+  const storage = fakeStorage()
+  const template = validTemplate()
+  template.design.footerPosition = { x: 300, y: 1500 }
+
+  deepEqual(saveTemplates([template], storage), { ok: true, value: undefined })
+
+  const loaded = loadTemplates(storage)
+  ok(loaded.ok)
+  deepEqual(loaded.value, [template])
+})
+
+test('validateTemplate rejects an invalid footer position', () => {
+  const withFooterPosition = (footerPosition: unknown): Record<string, unknown> => {
+    const payload = JSON.parse(JSON.stringify(validTemplate())) as Record<string, unknown>
+    ;(payload.design as Record<string, unknown>).footerPosition = footerPosition
+    return payload
+  }
+
+  for (const bad of [
+    null,
+    'bottom',
+    { x: 10 },
+    { x: -1, y: 10 },
+    { x: 10, y: 4001 },
+    { x: '10', y: 10 },
+    { x: Number.POSITIVE_INFINITY, y: 10 },
+  ]) {
+    equal(validateTemplate(withFooterPosition(bad)).ok, false, JSON.stringify(bad))
+  }
+
+  ok(validateTemplate(withFooterPosition({ x: 0, y: 4000 })).ok)
+})
+
+test('a template without a footer position validates without adding one', () => {
+  const result = validateTemplate(validTemplate())
+
+  ok(result.ok)
+  equal(Object.hasOwn(result.value.design, 'footerPosition'), false)
 })
 
 test('storage failures surface as { ok: false } instead of throwing', () => {
@@ -255,4 +312,64 @@ test('validateTemplate accepts a starter-like template', () => {
   })
 
   ok(result.ok)
+})
+
+test('templates without metadata still validate', () => {
+  const result = validateTemplate(validTemplate())
+
+  ok(result.ok)
+  deepEqual(result.value, validTemplate())
+  for (const key of ['tags', 'recommendedFilter', 'pack', 'season']) {
+    equal(Object.hasOwn(result.value, key), false)
+  }
+})
+
+test('template metadata round-trips through storage', () => {
+  const storage = fakeStorage()
+  const template: Template = {
+    ...validTemplate(),
+    tags: ['occasion:wedding', 'trend:minimal', 'format:strip-2x6', 'palette:clean'],
+    recommendedFilter: 'bw',
+    pack: { id: 'classics', name: 'Classics', order: 0 },
+    season: { from: '06-01', to: '08-31' },
+  }
+
+  deepEqual(saveTemplates([template], storage), { ok: true, value: undefined })
+
+  const loaded = loadTemplates(storage)
+  ok(loaded.ok)
+  deepEqual(loaded.value, [template])
+})
+
+test('metadata accepts null filter and boundary values', () => {
+  const result = validateTemplate(
+    withMetadata({
+      tags: ['occasion:wedding', 'trend:minimal', 'format:strip-2x6', 'palette:clean', 'audience:friends', 'trend:analog'],
+      recommendedFilter: null,
+      pack: { id: 'classics', name: 'Classics', order: 0 },
+      season: { from: '06-01', to: '06-01' },
+    }),
+  )
+
+  ok(result.ok)
+})
+
+test('malformed metadata is rejected', () => {
+  const malformed: Record<string, unknown>[] = [
+    { tags: ['occasion:wedding', 'trend:minimal', 'format:strip-2x6', 'palette:clean', 'audience:friends', 'trend:analog', 'trend:kawaii'] },
+    { tags: [] },
+    { tags: ['wedding'] },
+    { tags: ['occasion:we:dding'] },
+    { tags: ['occasion:anniversary-party'] }, // 25 chars
+    { recommendedFilter: 'sepia42' },
+    { pack: { id: 'classics', name: 'Classics' } },
+    { pack: { id: 'classics', name: 'Classics', order: -1 } },
+    { pack: { id: '', name: 'Classics', order: 0 } },
+    { season: { from: '01-01', to: '13-45' } },
+    { season: { from: '06-01', to: '05-31' } },
+  ]
+
+  for (const metadata of malformed) {
+    equal(validateTemplate(withMetadata(metadata)).ok, false, JSON.stringify(metadata))
+  }
 })

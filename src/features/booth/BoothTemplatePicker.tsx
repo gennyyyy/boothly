@@ -3,17 +3,21 @@
  * Lives in Review, after capture, so every card previews the photos just taken.
  *
  * Selecting a card runs the store's `applyTemplate`, so design, layout, photo count, and
- * photo slots move together. Re-selecting the already-applied template is a no-op: a user
- * who changed the photo count after applying must not have it reset by a stray click.
+ * photo slots move together. A template whose slot count differs from the captured photo
+ * count asks for confirmation first. Re-selecting the already-applied template is a no-op:
+ * a user who changed the photo count after applying must not have it reset by a stray click.
  */
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useBoothStore } from '../../store/boothStore.ts'
 import { STARTER_TEMPLATES } from '../../templates/starterTemplates.ts'
 import type { Template } from '../../types/design.ts'
+import { FILTER_LABELS } from '../camera/filterLabels.ts'
+import { primaryButton, secondaryButton } from '../camera/styles.ts'
 import { TemplateThumbnail } from '../designer/TemplateThumbnail.tsx'
+import { fitMessage, fitOf, slotCountOf } from './templateFit.ts'
 
 const TABS = [
   { id: 'starters', label: 'In-app templates' },
@@ -27,6 +31,17 @@ const tabClass =
 const tabActiveClass = 'bg-primary font-semibold text-primary-ink'
 const tabIdleClass = 'text-ink-muted hover:bg-raised hover:text-ink'
 
+/**
+ * The card list scrolls inside a capped panel so the Review page stays a sane height.
+ * It wears the app's card recipe (see the tab strip and filter hint) so it reads as one
+ * container rather than loose cards. The inset is 8px, not 2px: a selected card's 2px
+ * ring and the global 2px focus outline (2px offset) both draw outside the border box
+ * and would otherwise clip. `scroll-p-2` keeps that margin when a focused card is
+ * scrolled into view.
+ */
+const panelScrollClass =
+  'max-h-[32rem] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-2 scroll-p-2'
+
 const cardClass = 'flex w-full flex-col rounded-2xl border p-2 text-left transition-colors'
 const cardIdleClass = 'border-line bg-surface hover:border-line-strong hover:bg-raised'
 const cardSelectedClass = 'border-accent bg-raised ring-2 ring-accent'
@@ -34,17 +49,29 @@ const cardSelectedClass = 'border-accent bg-raised ring-2 ring-accent'
 const emptyCtaClass =
   'mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line-strong bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-raised'
 
+/** Why a mismatched template will not use every photo (or needs more); shown in the confirm bar. */
+const fitWarning = (template: Template, photoCount: number): string => {
+  const slotCount = slotCountOf(template)
+  return fitOf(photoCount, slotCount) === 'extra-photos'
+    ? `“${template.name}” uses ${slotCount} of your ${photoCount} photos.`
+    : `“${template.name}” has ${slotCount} slots but you have ${photoCount} photos.`
+}
+
 function TemplateCard({
   template,
   photos,
+  photoCount,
   selected,
   onSelect,
 }: {
   template: Template
   photos: readonly ImageBitmap[]
+  photoCount: number
   selected: boolean
   onSelect: () => void
 }) {
+  const suggestedFilter = template.recommendedFilter
+
   return (
     <li>
       <button
@@ -68,6 +95,10 @@ function TemplateCard({
             </span>
           )}
         </span>
+        <span className="mt-0.5 flex min-w-0 flex-wrap gap-x-2 text-xs text-ink-muted">
+          <span>{fitMessage(photoCount, slotCountOf(template))}</span>
+          {suggestedFilter && <span>Suggests {FILTER_LABELS[suggestedFilter]}</span>}
+        </span>
       </button>
     </li>
   )
@@ -76,11 +107,13 @@ function TemplateCard({
 function TemplateGrid({
   templates,
   photos,
+  photoCount,
   templateId,
   onSelect,
 }: {
   templates: readonly Template[]
   photos: readonly ImageBitmap[]
+  photoCount: number
   templateId: string | null
   onSelect: (template: Template) => void
 }) {
@@ -91,6 +124,7 @@ function TemplateGrid({
           key={template.id}
           template={template}
           photos={photos}
+          photoCount={photoCount}
           selected={templateId === template.id}
           onSelect={() => onSelect(template)}
         />
@@ -104,16 +138,48 @@ export function BoothTemplatePicker() {
   const userTemplates = useBoothStore((state) => state.templates)
   const applyTemplate = useBoothStore((state) => state.applyTemplate)
   const capturedPhotos = useBoothStore((state) => state.photos)
+  const settings = useBoothStore((state) => state.settings)
+  const setSetting = useBoothStore((state) => state.setSetting)
 
   // Stable per capture set: a fresh array each render would repaint every card.
   const photos = useMemo(() => capturedPhotos.map((photo) => photo.bitmap), [capturedPhotos])
+  const photoCount = photos.length
 
   const [tab, setTab] = useState<TabId>('starters')
+  const [pendingApply, setPendingApply] = useState<Template | null>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const applyAnywayRef = useRef<HTMLButtonElement | null>(null)
+
+  // A mismatch bar appears under the tabs, far from the card just clicked: move focus to it.
+  useEffect(() => {
+    if (pendingApply) applyAnywayRef.current?.focus()
+  }, [pendingApply])
+
+  const appliedTemplate =
+    STARTER_TEMPLATES.find((template) => template.id === templateId) ??
+    userTemplates.find((template) => template.id === templateId)
+  const recommendedFilter = appliedTemplate?.recommendedFilter ?? null
 
   const choose = (template: Template): void => {
     if (templateId === template.id) return // keep post-apply tweaks (e.g. photo count)
-    applyTemplate(template)
+    if (fitOf(photoCount, slotCountOf(template)) === 'exact') {
+      setPendingApply(null)
+      applyTemplate(template)
+      return
+    }
+    setPendingApply(template)
+  }
+
+  const applyPending = (): void => {
+    if (!pendingApply) return
+    applyTemplate(pendingApply)
+    setPendingApply(null)
+  }
+
+  const onConfirmKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    setPendingApply(null)
   }
 
   const focusTab = (targetIndex: number): void => {
@@ -183,10 +249,12 @@ export function BoothTemplatePicker() {
         role="tabpanel"
         aria-labelledby="booth-template-tab-starters"
         hidden={tab !== 'starters'}
+        className={panelScrollClass}
       >
         <TemplateGrid
           templates={STARTER_TEMPLATES}
           photos={photos}
+          photoCount={photoCount}
           templateId={templateId}
           onSelect={choose}
         />
@@ -197,11 +265,13 @@ export function BoothTemplatePicker() {
         role="tabpanel"
         aria-labelledby="booth-template-tab-yours"
         hidden={tab !== 'yours'}
+        className={panelScrollClass}
       >
         {userTemplates.length > 0 ? (
           <TemplateGrid
             templates={userTemplates}
             photos={photos}
+            photoCount={photoCount}
             templateId={templateId}
             onSelect={choose}
           />
@@ -216,6 +286,52 @@ export function BoothTemplatePicker() {
           </div>
         )}
       </div>
+
+      {pendingApply && (
+        <div
+          role="group"
+          aria-label="Confirm template fit"
+          onKeyDown={onConfirmKeyDown}
+          className="rounded-2xl border border-line-strong bg-raised p-3"
+        >
+          <p id="booth-template-fit-warning" className="text-sm text-ink">
+            {fitWarning(pendingApply, photoCount)}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              ref={applyAnywayRef}
+              type="button"
+              aria-describedby="booth-template-fit-warning"
+              className={primaryButton}
+              onClick={applyPending}
+            >
+              Apply anyway
+            </button>
+            <button
+              type="button"
+              className={secondaryButton}
+              onClick={() => setPendingApply(null)}
+            >
+              Choose another
+            </button>
+          </div>
+        </div>
+      )}
+
+      {appliedTemplate && recommendedFilter !== null && settings.filter !== recommendedFilter && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3">
+          <p className="text-sm text-ink">
+            “{appliedTemplate.name}” suggests {FILTER_LABELS[recommendedFilter]} for these photos.
+          </p>
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => setSetting('filter', recommendedFilter)}
+          >
+            Set {FILTER_LABELS[recommendedFilter]} filter
+          </button>
+        </div>
+      )}
     </section>
   )
 }

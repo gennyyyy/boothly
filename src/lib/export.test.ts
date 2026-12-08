@@ -73,3 +73,40 @@ test('printSheetLayout falls back to a single copy for invalid dimensions', () =
     ok(positions.length === 1, `expected 1 copy for ${width}×${height}`)
   }
 })
+
+test("printSheetLayout 'home' keeps the 60 px margin and gap", () => {
+  deepEqual(printSheetLayout(600, 1800), {
+    positions: [
+      { x: 60, y: 135, width: 510, height: 1530 },
+      { x: 630, y: 135, width: 510, height: 1530 },
+    ],
+  })
+})
+
+test("printSheetLayout 'dye-sub' prints two exact borderless strip halves", () => {
+  deepEqual(printSheetLayout(600, 1800, 'dye-sub'), {
+    positions: [
+      { x: 0, y: 0, width: 600, height: 1800 },
+      { x: 600, y: 0, width: 600, height: 1800 },
+    ],
+  })
+})
+
+test("printSheetLayout 'dye-sub' fills the sheet with a postcard-aspect design", () => {
+  deepEqual(printSheetLayout(1200, 1800, 'dye-sub'), {
+    positions: [{ x: 0, y: 0, width: 1200, height: 1800 }],
+  })
+})
+
+test("printSheetLayout 'dye-sub' centers one square copy without margins", () => {
+  const { positions } = printSheetLayout(1200, 1200, 'dye-sub')
+  deepEqual(positions, [{ x: 0, y: 300, width: 1200, height: 1200 }])
+})
+
+test('the dye-sub sheet gets its own filename suffix', () => {
+  deepEqual(
+    printFilename(new Date(2026, 6, 9), 'dye-sub'),
+    `${BRAND.exportFilePrefix}-print-2026-07-09-dyesub.png`,
+  )
+  ok(printFilename(new Date(2026, 6, 9)) !== printFilename(new Date(2026, 6, 9), 'dye-sub'))
+})

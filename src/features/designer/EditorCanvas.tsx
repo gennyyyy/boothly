@@ -105,7 +105,8 @@ export function EditorCanvas({
     const frame = requestAnimationFrame(() => {
       void preloadDesignImages(design).then(() => {
         if (cancelled || !canvasRef.current) return
-        const rendered = render(design, layout, [], { scale: renderScale })
+        // The editor keeps the stored reference canvas; overlays and gestures use its coordinates.
+        const rendered = render(design, layout, [], { scale: renderScale, fit: false })
         canvas.width = rendered.width
         canvas.height = rendered.height
         canvas.getContext('2d')?.drawImage(rendered, 0, 0)

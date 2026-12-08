@@ -1,5 +1,6 @@
 import { BRAND } from '../config/brand.ts'
 import { render } from './compositor.ts'
+import { fitDesign } from './fit.ts'
 import { formatDateStamp } from './geometry.ts'
 import { preloadDesignImages } from './imageCache.ts'
 import type { LayoutConfig, StripDesign } from '../types/design.ts'
@@ -34,39 +35,54 @@ export function exportFilename(format: 'png' | 'jpeg', date: Date = new Date()):
   return `${BRAND.exportFilePrefix}-strip-${formatDateStamp(date)}.${extension}`
 }
 
-export function printFilename(date: Date = new Date()): string {
-  return `${BRAND.exportFilePrefix}-print-${formatDateStamp(date)}.png`
+export function printFilename(
+  date: Date = new Date(),
+  imposition: SheetImposition = 'home',
+): string {
+  const suffix = imposition === 'dye-sub' ? '-dyesub' : ''
+  return `${BRAND.exportFilePrefix}-print-${formatDateStamp(date)}${suffix}.png`
 }
 
 export interface PrintSheetLayout {
   positions: { x: number; y: number; width: number; height: number }[]
 }
 
+/** `home` leaves printer margins; `dye-sub` is full-bleed for a dye-sub cut sheet. */
+export type SheetImposition = 'home' | 'dye-sub'
+
 /**
  * Where the strip copies land on the 1200×1800 sheet. Strip-shaped designs
  * (height / width ≥ 2) print as two side-by-side copies; every other aspect
- * prints once, centered. Pure — the print button and the tests share it.
+ * prints once, centered. `home` keeps a margin and gap; `dye-sub` fills the
+ * sheet edge to edge so the two halves are exact cuts. Pure — the print button
+ * and the tests share it.
  */
-export function printSheetLayout(designWidth: number, designHeight: number): PrintSheetLayout {
+export function printSheetLayout(
+  designWidth: number,
+  designHeight: number,
+  imposition: SheetImposition = 'home',
+): PrintSheetLayout {
   const valid =
     Number.isFinite(designWidth) && designWidth > 0 && Number.isFinite(designHeight) && designHeight > 0
   const width = valid ? designWidth : 1
   const height = valid ? designHeight : 1
   const copies = height / width >= STRIP_ASPECT ? 2 : 1
+  const margin = imposition === 'dye-sub' ? 0 : SHEET_MARGIN
+  const gap = imposition === 'dye-sub' ? 0 : SHEET_GAP
 
-  const cellWidth = (SHEET_WIDTH - 2 * SHEET_MARGIN - (copies - 1) * SHEET_GAP) / copies
-  const cellHeight = SHEET_HEIGHT - 2 * SHEET_MARGIN
+  const cellWidth = (SHEET_WIDTH - 2 * margin - (copies - 1) * gap) / copies
+  const cellHeight = SHEET_HEIGHT - 2 * margin
   const scale = Math.min(cellWidth / width, cellHeight / height)
   const copyWidth = Math.round(width * scale)
   const copyHeight = Math.round(height * scale)
 
-  const groupWidth = copyWidth * copies + (copies - 1) * SHEET_GAP
+  const groupWidth = copyWidth * copies + (copies - 1) * gap
   const startX = Math.round((SHEET_WIDTH - groupWidth) / 2)
   const y = Math.round((SHEET_HEIGHT - copyHeight) / 2)
 
   return {
     positions: Array.from({ length: copies }, (_, index) => ({
-      x: startX + index * (copyWidth + SHEET_GAP),
+      x: startX + index * (copyWidth + gap),
       y,
       width: copyWidth,
       height: copyHeight,
@@ -90,6 +106,7 @@ export async function buildPrintSheet(
   design: StripDesign,
   layout: LayoutConfig,
   photos: (ImageBitmap | null)[],
+  imposition: SheetImposition = 'home',
 ): Promise<HTMLCanvasElement> {
   await waitForAssets(design)
 
@@ -103,9 +120,11 @@ export async function buildPrintSheet(
   ctx.imageSmoothingQuality = 'high'
 
   const strip = render(design, layout, photos, { scale: PRINT_RENDER_SCALE })
+  const fitted = fitDesign(design, layout)
   for (const { x, y, width, height } of printSheetLayout(
-    design.canvasWidth,
-    design.canvasHeight,
+    fitted.canvasWidth,
+    fitted.canvasHeight,
+    imposition,
   ).positions) {
     ctx.drawImage(strip, x, y, width, height)
   }
@@ -117,9 +136,10 @@ export async function exportPrintSheet(
   design: StripDesign,
   layout: LayoutConfig,
   photos: (ImageBitmap | null)[],
+  imposition: SheetImposition = 'home',
 ): Promise<void> {
-  const sheet = await buildPrintSheet(design, layout, photos)
-  download(await encode(sheet, 'png', 1), printFilename())
+  const sheet = await buildPrintSheet(design, layout, photos, imposition)
+  download(await encode(sheet, 'png', 1), printFilename(undefined, imposition))
 }
 
 /** Fonts and design images are best effort; `render()` still draws without them. */

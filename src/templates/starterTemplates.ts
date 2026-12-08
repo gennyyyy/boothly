@@ -1,6 +1,6 @@
 /**
- * Six prebuilt strip designs. Everything is plain data: photo slots come from
- * `syncSlots` (so the `photoCount === slot count` invariant holds), decorative
+ * Prebuilt starter designs. Everything is plain data: photo slots come from
+ * `syncSlots` (so a template's slot count is its photo count), decorative
  * elements sit above them with `DECOR_Z`, and every footer keeps the brand token so
  * the compositor resolves it — no literal brand name lives here.
  *
@@ -9,26 +9,40 @@
  */
 
 import { BRAND_TOKEN } from '../config/brand.ts'
+import { footerMetrics } from '../lib/geometry.ts'
 import { LAYOUT_PRESETS, suggestedPhotoCount, syncSlots } from '../lib/layouts.ts'
 import type {
   BackgroundDesign,
   DesignElement,
+  FilterId,
   FrameDesign,
   LayoutConfig,
+  LayoutType,
   ShapeProps,
   SlotBorder,
   StripDesign,
   Template,
+  TemplatePackRef,
   TextProps,
 } from '../types/design.ts'
 
 const CREATED_AT = '2026-12-07T12:00:00.000Z'
 
+/** Every current starter belongs to the first merchandising pack. */
+const CLASSICS_PACK: TemplatePackRef = { id: 'classics', name: 'Classics', order: 0 }
+
+/** Format plays (non-strip output shapes) share their own pack. */
+const FORMATS_PACK: TemplatePackRef = { id: 'formats', name: 'Formats', order: 3 }
+
+/** Trend packs from the 2026 template research (mono glam, scrapbook). */
+const MONO_GLAM_PACK: TemplatePackRef = { id: 'mono-glam', name: 'Monochrome Glam', order: 1 }
+const SCRAPBOOK_PACK: TemplatePackRef = { id: 'scrapbook', name: 'Scrapbook', order: 2 }
+
 /** Photo slots get zIndex 0..n-1 from `syncSlots`; decorations paint above them. */
 const DECOR_Z = 100
 
 type TextPatch = Partial<Omit<TextProps, 'text'>> & { text: string }
-type ShapePatch = Partial<ShapeProps> & { shape: ShapeProps['shape'] }
+type ShapePatch = Partial<ShapeProps> & { shape: ShapeProps['shape']; rotation?: number }
 
 const text = (
   id: string,
@@ -74,7 +88,7 @@ const shape = (
   y: Math.round(y),
   width: Math.round(width),
   height: Math.round(height),
-  rotation: 0,
+  rotation: patch.rotation ?? 0,
   zIndex: DECOR_Z,
   locked: false,
   props: {
@@ -115,7 +129,7 @@ const frame = (patch: Partial<FrameDesign> = {}): FrameDesign => ({
 
 type LayoutPatch = Omit<Partial<LayoutConfig>, 'slotBorder'> & { slotBorder?: Partial<SlotBorder> }
 
-const presetLayout = (type: 'vertical' | 'grid-2x2', patch: LayoutPatch): LayoutConfig => ({
+const presetLayout = (type: LayoutType, patch: LayoutPatch): LayoutConfig => ({
   ...LAYOUT_PRESETS[type],
   ...patch,
   slotBorder: { ...LAYOUT_PRESETS[type].slotBorder, ...patch.slotBorder },
@@ -126,26 +140,36 @@ interface StarterSpec {
   name: string
   layout: LayoutConfig
   design: Omit<StripDesign, 'elements'>
-  /** Decorative elements placed relative to the top edge of the first photo slot. */
-  decorate: (slotTop: number) => DesignElement[]
+  /** Authored slot count when it differs from the layout preset's suggestion. */
+  photoCount?: number
+  /**
+   * Decorative elements placed relative to the top edge of the first photo slot.
+   * `slots` is the synced design's `photoSlot` elements, so decor can straddle slot edges.
+   */
+  decorate: (slotTop: number, slots: DesignElement[]) => DesignElement[]
+  tags: readonly string[]
+  recommendedFilter: FilterId | null
+  pack: TemplatePackRef
 }
 
 function starter(spec: StarterSpec): Template {
   const synced = syncSlots(
     { ...spec.design, elements: [] },
     spec.layout,
-    suggestedPhotoCount(spec.layout),
+    spec.photoCount ?? suggestedPhotoCount(spec.layout),
   )
-  const slotTop = Math.min(
-    ...synced.elements.filter((element) => element.type === 'photoSlot').map((slot) => slot.y),
-  )
+  const slots = synced.elements.filter((element) => element.type === 'photoSlot')
+  const slotTop = Math.min(...slots.map((slot) => slot.y))
   return {
     id: spec.id,
     name: spec.name,
     layout: spec.layout,
-    design: { ...synced, elements: [...synced.elements, ...spec.decorate(slotTop)] },
+    design: { ...synced, elements: [...synced.elements, ...spec.decorate(slotTop, slots)] },
     thumbnail: null,
     createdAt: CREATED_AT,
+    tags: spec.tags,
+    recommendedFilter: spec.recommendedFilter,
+    pack: spec.pack,
   }
 }
 
@@ -164,10 +188,48 @@ const base = (
   dateStamp,
 })
 
+/** Bottom of the Twin Strip column: the 1200×1800 canvas minus its footer + date band. */
+const TWIN_STRIP_BOTTOM = 1800 - footerMetrics(1200, 1800, 60, true, true).clearance
+
+/** One paper "tape" strip straddling each slot's top edge, tilt alternating −10° / 8°. */
+const scrapbookTape = (slots: DesignElement[], prefix: string): DesignElement[] =>
+  slots.map((slot, index) =>
+    shape(`${prefix}-tape-${index}`, slot.x + slot.width / 2 - 45, slot.y - 13, 90, 26, {
+      shape: 'rect',
+      fill: '#FCFBF7',
+      // 350° is the planned −10° tilt; the storage validator bounds rotation to 0–360.
+      rotation: index % 2 === 0 ? 350 : 8,
+    }),
+  )
+
+/** Handwritten title, doodle cluster and three margin stickers shared by both variants. */
+const scrapbookTrim = (slotTop: number, flowerY: number): DesignElement[] => [
+  text('scrapbook-title', 0, slotTop - 66, 1200, 56, {
+    text: 'the good bits',
+    font: 'Caveat',
+    size: 58,
+    weight: 600,
+    color: '#3F3A33',
+  }),
+  shape('scrapbook-star', 372, slotTop - 56, 28, 28, { shape: 'star', fill: '#C2410C' }),
+  shape('scrapbook-heart', 796, slotTop - 52, 24, 24, { shape: 'heart', fill: '#1F6F5C' }),
+  shape('scrapbook-rule', 150, slotTop - 42, 120, 2, {
+    shape: 'line',
+    stroke: '#1F6F5C',
+    strokeWidth: 2,
+  }),
+  sticker('scrapbook-clip', 20, slotTop - 58, 36, '📎'),
+  sticker('scrapbook-scissors', 1144, slotTop - 58, 36, '✂️'),
+  sticker('scrapbook-flower', 1136, flowerY, 40, '🌼'),
+]
+
 export const STARTER_TEMPLATES: readonly Template[] = [
   starter({
     id: 'starter-minimal',
     name: 'Minimal',
+    tags: ['occasion:wedding', 'trend:minimal', 'format:strip-2x6', 'palette:clean'],
+    recommendedFilter: null,
+    pack: CLASSICS_PACK,
     layout: presetLayout('vertical', { padding: 56, gap: 10 }),
     design: base(600, 1800, { type: 'solid', color: '#ffffff' }, frame(), false),
     decorate: (top) => [
@@ -189,6 +251,9 @@ export const STARTER_TEMPLATES: readonly Template[] = [
   starter({
     id: 'starter-retro-film',
     name: 'Retro Film',
+    tags: ['occasion:wedding', 'trend:analog', 'format:strip-2x6', 'palette:warm'],
+    recommendedFilter: 'warm',
+    pack: CLASSICS_PACK,
     layout: presetLayout('vertical', { padding: 70, gap: 6 }),
     design: base(
       600,
@@ -217,6 +282,9 @@ export const STARTER_TEMPLATES: readonly Template[] = [
   starter({
     id: 'starter-kawaii',
     name: 'Kawaii',
+    tags: ['occasion:birthday', 'trend:kawaii', 'format:strip-2x6', 'palette:pastel'],
+    recommendedFilter: null,
+    pack: CLASSICS_PACK,
     layout: presetLayout('vertical', {
       padding: 64,
       gap: 12,
@@ -247,6 +315,9 @@ export const STARTER_TEMPLATES: readonly Template[] = [
   starter({
     id: 'starter-wedding',
     name: 'Wedding',
+    tags: ['occasion:wedding', 'trend:romantic', 'format:strip-2x6', 'palette:cream'],
+    recommendedFilter: null,
+    pack: CLASSICS_PACK,
     layout: presetLayout('vertical', { padding: 80, gap: 14 }),
     design: base(
       600,
@@ -288,6 +359,9 @@ export const STARTER_TEMPLATES: readonly Template[] = [
   starter({
     id: 'starter-party',
     name: 'Party',
+    tags: ['occasion:birthday', 'trend:celebration', 'format:square', 'palette:jewel'],
+    recommendedFilter: null,
+    pack: CLASSICS_PACK,
     layout: presetLayout('grid-2x2', { padding: 80, gap: 12, slotCornerRadius: 16 }),
     design: base(
       1200,
@@ -321,6 +395,9 @@ export const STARTER_TEMPLATES: readonly Template[] = [
   starter({
     id: 'starter-dark',
     name: 'Dark Mode',
+    tags: ['occasion:party', 'trend:nightlife', 'format:strip-2x6', 'palette:noir'],
+    recommendedFilter: null,
+    pack: CLASSICS_PACK,
     layout: presetLayout('vertical', { padding: 44, gap: 8, slotCornerRadius: 8 }),
     design: base(
       600,
@@ -346,12 +423,289 @@ export const STARTER_TEMPLATES: readonly Template[] = [
       sticker('dark-moon', 500, top - 73, 46, '🌙'),
     ],
   }),
+
+  // --- Format plays (pack: Formats): print shapes beyond the 2×6 strip. ---
+
+  starter({
+    id: 'starter-twin-strip',
+    name: 'Twin Strip',
+    tags: ['format:cut-sheet', 'format:strip-2x6', 'audience:couples'],
+    recommendedFilter: null,
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 2,
+      rows: 4,
+      gap: 44,
+      padding: 60,
+      slotAspectRatio: 1.4,
+    }),
+    design: base(1200, 1800, { type: 'solid', color: '#FFFFFF' }, frame(), true),
+    decorate: (top) => [
+      // A 1px rect, not a line: lines only draw horizontally at rotation 0.
+      shape('twin-cut-line', 599, top, 1, TWIN_STRIP_BOTTOM - top, {
+        shape: 'rect',
+        fill: '#9CA3AF',
+      }),
+      text('twin-cut-top', 578, top - 26, 44, 18, {
+        text: 'CUT',
+        size: 14,
+        weight: 500,
+        letterSpacing: 2,
+        color: '#9CA3AF',
+      }),
+      text('twin-cut-bottom', 578, TWIN_STRIP_BOTTOM + 6, 44, 18, {
+        text: 'CUT',
+        size: 14,
+        weight: 500,
+        letterSpacing: 2,
+        color: '#9CA3AF',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-five-up',
+    name: 'Five Up',
+    photoCount: 5,
+    tags: ['format:strip-2x6', 'trend:analog', 'palette:warm'],
+    recommendedFilter: 'warm',
+    pack: FORMATS_PACK,
+    layout: presetLayout('vertical', {
+      rows: 5,
+      gap: 10,
+      padding: 36,
+      slotAspectRatio: 16 / 9,
+    }),
+    design: base(
+      600,
+      1800,
+      {
+        type: 'gradient',
+        angle: 180,
+        stops: [
+          { offset: 0, color: '#F6E7D8' },
+          { offset: 1, color: '#EBC9B4' },
+        ],
+      },
+      frame({ style: 'solid', color: '#7C4A32', width: 3 }),
+      false,
+    ),
+    decorate: (top) => [
+      text('five-title', 36, top - 96, 528, 64, {
+        text: 'five of us',
+        font: 'Caveat',
+        size: 46,
+        weight: 600,
+        letterSpacing: 1,
+        color: '#5B3A29',
+      }),
+      shape('five-rule', 210, top - 24, 180, 2, {
+        shape: 'line',
+        stroke: '#7C4A32',
+        strokeWidth: 2,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-contact-sheet',
+    name: 'Contact Sheet',
+    tags: ['format:contact-sheet', 'trend:analog', 'palette:warm'],
+    recommendedFilter: 'warm',
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 2,
+      rows: 4,
+      gap: 16,
+      padding: 56,
+      slotAspectRatio: 1.5,
+    }),
+    design: base(1200, 1800, { type: 'solid', color: '#F2EDE4' }, frame(), false),
+    decorate: (top) => [
+      text('contact-title', 56, top - 96, 1088, 40, {
+        text: 'ROLL 36 · 400',
+        font: 'Bebas Neue',
+        size: 30,
+        weight: 400,
+        letterSpacing: 6,
+        color: '#1C1C1C',
+      }),
+      text('contact-frames', 56, top - 40, 1088, 16, {
+        text: '12A · 13 · 14 · 15',
+        size: 12,
+        weight: 400,
+        letterSpacing: 2,
+        color: '#6B6B6B',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-wide-room',
+    name: 'Wide Room',
+    tags: ['format:postcard-4x6', 'trend:editorial', 'palette:neutral'],
+    recommendedFilter: 'warm',
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 3,
+      rows: 1,
+      gap: 24,
+      padding: 72,
+      slotAspectRatio: 0.8,
+    }),
+    design: base(1800, 1200, { type: 'solid', color: '#EDE7DD' }, frame(), true),
+    decorate: (top) => [
+      text('wide-title', 72, top - 100, 1656, 44, {
+        text: 'THE EVENING',
+        size: 30,
+        weight: 600,
+        letterSpacing: 12,
+        color: '#2B2B2B',
+      }),
+      shape('wide-rule', 790, top - 40, 220, 2, {
+        shape: 'line',
+        stroke: '#8A6D3B',
+        strokeWidth: 2,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-story',
+    name: 'Story',
+    photoCount: 2,
+    tags: ['format:story-9x16', 'trend:social', 'palette:pastel'],
+    recommendedFilter: 'none',
+    pack: FORMATS_PACK,
+    layout: presetLayout('vertical', {
+      rows: 2,
+      gap: 14,
+      padding: 72,
+      slotAspectRatio: 1.5,
+    }),
+    design: base(
+      1080,
+      1920,
+      {
+        type: 'gradient',
+        angle: 200,
+        stops: [
+          { offset: 0, color: '#FFF1E6' },
+          { offset: 1, color: '#FFE4E6' },
+        ],
+      },
+      frame(),
+      true,
+    ),
+    decorate: (top) => [
+      text('story-handle', 72, top - 92, 936, 44, {
+        text: '@YOURBOOTH',
+        font: 'Poppins',
+        size: 30,
+        weight: 600,
+        letterSpacing: 6,
+        color: '#57534E',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-four-cut',
+    name: 'Four Cut',
+    tags: ['format:strip-2x6', 'trend:korean-4cut', 'palette:clean'],
+    recommendedFilter: 'none',
+    pack: FORMATS_PACK,
+    layout: presetLayout('vertical', {
+      gap: 8,
+      padding: 110,
+      slotAspectRatio: 1,
+      slotBorder: { color: '#E5E5E5', width: 1, style: 'solid' },
+    }),
+    design: base(600, 1800, { type: 'solid', color: '#FFFFFF' }, frame(), false),
+    decorate: (top) => [
+      text('four-cut-title', 110, top - 50, 380, 24, {
+        text: 'FOUR CUT',
+        size: 18,
+        weight: 600,
+        letterSpacing: 8,
+        color: '#111827',
+      }),
+    ],
+  }),
+
+  // --- Trend packs from the 2026 template research: Monochrome Glam and Scrapbook. ---
+
+  starter({
+    id: 'starter-mono-glam',
+    name: 'Monochrome Glam',
+    tags: ['occasion:corporate', 'trend:mono', 'format:strip-2x6', 'palette:noir'],
+    recommendedFilter: 'bw',
+    pack: MONO_GLAM_PACK,
+    layout: presetLayout('vertical', { padding: 64, gap: 10 }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#0A0A0A' },
+      frame({ style: 'solid', color: '#FFFFFF', width: 3 }),
+      false,
+    ),
+    decorate: (top) => [
+      text('mono-glam-title', 64, top - 82, 472, 48, {
+        text: 'STUDIO 07',
+        font: 'Playfair Display',
+        size: 30,
+        weight: 400,
+        letterSpacing: 12,
+        color: '#F5F5F5',
+      }),
+      shape('mono-glam-rule', 240, top - 22, 120, 2, {
+        shape: 'line',
+        stroke: '#F5F5F5',
+        strokeWidth: 2,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-scrapbook',
+    name: 'Scrapbook',
+    tags: ['occasion:birthday', 'trend:scrapbook', 'format:postcard-4x6', 'palette:warm'],
+    recommendedFilter: 'warm',
+    pack: SCRAPBOOK_PACK,
+    layout: presetLayout('grid-2x2', {
+      padding: 72,
+      gap: 14,
+      slotCornerRadius: 2,
+      slotBorder: { color: '#D6C7A8', width: 1, style: 'solid' },
+    }),
+    design: base(1200, 1800, { type: 'solid', color: '#F7F1E3' }, frame(), false),
+    decorate: (top, slots) => [...scrapbookTape(slots, 'scrapbook'), ...scrapbookTrim(top, 1706)],
+  }),
+
+  starter({
+    id: 'starter-scrapbook-square',
+    name: 'Scrapbook Square',
+    tags: ['occasion:birthday', 'trend:scrapbook', 'format:square', 'palette:warm'],
+    recommendedFilter: 'warm',
+    pack: SCRAPBOOK_PACK,
+    layout: presetLayout('grid-2x2', {
+      padding: 72,
+      gap: 14,
+      slotCornerRadius: 2,
+      slotBorder: { color: '#D6C7A8', width: 1, style: 'solid' },
+    }),
+    design: base(1200, 1200, { type: 'solid', color: '#F7F1E3' }, frame(), false),
+    decorate: (top, slots) => [
+      ...scrapbookTape(slots, 'scrapbook-square'),
+      ...scrapbookTrim(top, 1140),
+    ],
+  }),
 ]
 
 const STARTER_OBJECTS = new Set(STARTER_TEMPLATES)
 
 /**
- * True only for the six module objects above — a saved duplicate (or an imported copy
+ * True only for the module objects above — a saved duplicate (or an imported copy
  * that reuses a starter id) is a normal user template and stays editable.
  */
 export const isStarterTemplate = (template: Template): boolean => STARTER_OBJECTS.has(template)

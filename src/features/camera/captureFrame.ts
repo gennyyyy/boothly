@@ -4,7 +4,7 @@ import type { CapturedPhoto, FilterId } from '../../types/design.ts'
 
 /** Long edge cap for every photo (camera and upload), in px. */
 export const MAX_PHOTO_EDGE = 1600
-/** Hard cap on files per upload, independent of `photoCount`. */
+/** Hard cap on files per upload, independent of the design's photo-slot count. */
 export const MAX_UPLOAD_FILES = 8
 
 interface DrawOptions {

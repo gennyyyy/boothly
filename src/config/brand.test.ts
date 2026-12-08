@@ -94,3 +94,13 @@ test('migrateStorageKeys leaves unrelated keys untouched and is idempotent', () 
   )
   equal(storage.length, 2)
 })
+
+test('the pre-rename prefix is registered and migrates old keys to the current prefix', () => {
+  equal(BRAND.previousStoragePrefixes.includes('boothly'), true)
+
+  const storage = fakeStorage({ 'boothly:templates': '[1]' })
+  for (const prev of BRAND.previousStoragePrefixes) migrateStorageKeys(prev, storage)
+
+  equal(storage.getItem(`${BRAND.storagePrefix}:templates`), '[1]')
+  equal(storage.getItem('boothly:templates'), null)
+})

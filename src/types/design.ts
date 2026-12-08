@@ -1,7 +1,6 @@
 export type FilterId = 'none' | 'bw' | 'sepia' | 'vintage' | 'warm' | 'cool' | 'highContrast'
 
 export interface BoothSettings {
-  photoCount: number          // 1–8
   countdownSeconds: number    // 0–10
   intervalSeconds: number     // 0–10
   mirrorPreview: boolean
@@ -73,13 +72,25 @@ export interface StripDesign {
   elements: DesignElement[]     // photoSlots in reading order (row-major), zIndex-sorted render
   footerText: string            // '{{brand}}' default; resolved before drawing
   dateStamp: boolean            // renders YYYY-MM-DD above footer when true
+  /** Footer baseline center in design space; omitted = bottom-anchored. */
+  footerPosition?: { x: number; y: number }
 }
+
+/** Merchandising group; `order` keeps starter packs ahead of later ones. */
+export interface TemplatePackRef { id: string; name: string; order: number }
+
+/** Recurring calendar window as 'MM-DD', e.g. { from: '10-01', to: '10-31' }. */
+export interface SeasonWindow { from: string; to: string }
 
 export interface Template {
   id: string; name: string
   layout: LayoutConfig; design: StripDesign
   thumbnail: string | null      // small PNG dataURL from render(); null allowed
   createdAt: string             // ISO 8601
+  tags?: readonly string[]      // prefixed facets: occasion|trend|format|palette|audience
+  recommendedFilter?: FilterId | null  // capture filter this design assumes; a suggestion, never auto-applied
+  pack?: TemplatePackRef        // merchandising group
+  season?: SeasonWindow         // recurring window; evergreen templates omit it
 }
 
 export interface CapturedPhoto {

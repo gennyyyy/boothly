@@ -3,6 +3,8 @@ import { deepEqual, equal, ok } from 'node:assert/strict'
 import {
   LAYOUT_PRESETS,
   POLAROID_CAPTION_SPACE,
+  photoSlotAspect,
+  photoSlotCount,
   slotRect,
   slotRects,
   suggestedPhotoCount,
@@ -67,6 +69,11 @@ test('suggestedPhotoCount maps every layout preset', () => {
 
 test('suggestedPhotoCount clamps a large custom grid', () => {
   equal(suggestedPhotoCount({ ...LAYOUT_PRESETS.custom, columns: 3, rows: 4 }), 8)
+})
+
+test('strip presets keep a trim-safe padding (>= 3 mm at 300 dpi)', () => {
+  ok(LAYOUT_PRESETS.vertical.padding >= 36, 'vertical padding')
+  ok(LAYOUT_PRESETS.horizontal.padding >= 36, 'horizontal padding')
 })
 
 test('syncSlots yields exactly the requested number of photo slots', () => {
@@ -136,7 +143,7 @@ test('slotRects gives vertical slots the full available width', () => {
   const rects = slotRects(baseDesign(), LAYOUT_PRESETS.vertical, 4)
 
   equal(rects.length, 4)
-  ok(rects.every((rect) => rect.x === 16 && rect.width === 568))
+  ok(rects.every((rect) => rect.x === 36 && rect.width === 528))
   ok(rects[1].y > rects[0].y, 'reading order is top to bottom')
   ok(rects[3].y + rects[3].height > 1650, 'the column fills most of the canvas')
 })
@@ -145,8 +152,8 @@ test('slotRects centers horizontal slots on one row', () => {
   const rects = slotRects(baseDesign(), LAYOUT_PRESETS.horizontal, 4)
 
   equal(new Set(rects.map((rect) => rect.y)).size, 1)
-  equal(rects[0].x, 16)
-  equal(rects[3].x + rects[3].width, 584)
+  equal(rects[0].x, 36)
+  equal(rects[3].x + rects[3].width, 564)
   ok(rects.every((rect, index) => index === 0 || rect.x > rects[index - 1].x))
 })
 
@@ -174,6 +181,21 @@ test('slotRects reserves the footer band so text never covers a slot', () => {
   ok(rects.every((rect) => rect.y + rect.height <= 1800 - clearance + 1))
 })
 
+test('slotRects frees the footer band when the footer is positioned', () => {
+  const anchored = slotRects(baseDesign(), LAYOUT_PRESETS.vertical, 4)
+  const positioned = slotRects(
+    { ...baseDesign(), footerPosition: { x: 300, y: 1700 } },
+    LAYOUT_PRESETS.vertical,
+    4,
+  )
+  const lastBottom = (rects: { y: number; height: number }[]): number => {
+    const last = rects[rects.length - 1]
+    return last.y + last.height
+  }
+
+  ok(lastBottom(positioned) > lastBottom(anchored))
+})
+
 test('slotRects honors custom columns, gap, and padding', () => {
   const layout = { ...LAYOUT_PRESETS.custom, columns: 2, rows: 2, gap: 30, padding: 40 }
   const design: StripDesign = { ...baseDesign(), canvasHeight: 900 }
@@ -191,4 +213,118 @@ test('slotRects and syncSlots agree on geometry', () => {
   const [slot] = photoSlots(syncSlots(baseDesign(), LAYOUT_PRESETS['grid-2x2'], 1))
 
   deepEqual({ x: slot.x, y: slot.y, width: slot.width, height: slot.height }, rects[0])
+})
+
+const photoSlot = (
+  id: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): DesignElement => ({
+  id,
+  type: 'photoSlot',
+  x,
+  y,
+  width,
+  height,
+  rotation: 0,
+  zIndex: 0,
+  locked: false,
+  props: { offsetX: 0, offsetY: 0, zoom: 1 },
+})
+
+test('photoSlotAspect returns each vertical slot ratio', () => {
+  const design = syncSlots(baseDesign(), LAYOUT_PRESETS.vertical, 4)
+  const slots = photoSlots(design)
+
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.vertical), slots[0].width / slots[0].height)
+  deepEqual(
+    slots.map((slot, index) => photoSlotAspect(design, LAYOUT_PRESETS.vertical, index)),
+    slots.map((slot) => slot.width / slot.height),
+  )
+  ok(
+    slots.every(
+      (slot, index) =>
+        Math.abs(photoSlotAspect(design, LAYOUT_PRESETS.vertical, index) - 4 / 3) < 0.001,
+    ),
+    'vertical slots are 4:3',
+  )
+})
+
+test('photoSlotAspect reads slots by y then x, not array order', () => {
+  const design: StripDesign = {
+    ...baseDesign(),
+    elements: [
+      photoSlot('bottom', 0, 600, 200, 200),
+      photoSlot('top-right', 300, 10, 300, 100),
+      photoSlot('top-left', 20, 10, 100, 50),
+    ],
+  }
+
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, 0), 2) // top-left
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, 1), 3) // top-right
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, 2), 1) // bottom
+})
+
+test('photoSlotAspect clamps an out-of-range or invalid index', () => {
+  const design: StripDesign = {
+    ...baseDesign(),
+    elements: [photoSlot('first', 0, 0, 100, 50), photoSlot('last', 0, 200, 200, 200)],
+  }
+
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, -1), 2)
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, -7), 2)
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, 99), 1)
+  equal(photoSlotAspect(design, LAYOUT_PRESETS.custom, Number.NaN), 2)
+})
+
+test('photoSlotAspect falls back to the layout ratio, then 1', () => {
+  equal(photoSlotAspect(baseDesign(), LAYOUT_PRESETS.custom), 0.75)
+  equal(photoSlotAspect(baseDesign(), { ...LAYOUT_PRESETS.custom, slotAspectRatio: 0 }), 1)
+  equal(photoSlotAspect(baseDesign(), { ...LAYOUT_PRESETS.custom, slotAspectRatio: Number.NaN }), 1)
+})
+
+test('photoSlotAspect falls back when the slot has no usable size', () => {
+  const flat: StripDesign = { ...baseDesign(), elements: [photoSlot('flat', 0, 0, 100, 0)] }
+  const empty: StripDesign = { ...baseDesign(), elements: [photoSlot('empty', 0, 0, 0, 100)] }
+  const layout = { ...LAYOUT_PRESETS.custom, slotAspectRatio: 1.5 }
+
+  equal(photoSlotAspect(flat, layout), 1.5)
+  equal(photoSlotAspect(empty, layout), 1.5)
+})
+
+const shapeElement: DesignElement = {
+  id: 'shape-1',
+  type: 'shape',
+  x: 0,
+  y: 0,
+  width: 20,
+  height: 20,
+  rotation: 0,
+  zIndex: 6,
+  locked: false,
+  props: { shape: 'rect', fill: '#ffffff', stroke: '#111827', strokeWidth: 0, cornerRadius: 0 },
+}
+
+test('photoSlotCount counts only photo slots', () => {
+  const design: StripDesign = {
+    ...baseDesign(),
+    elements: [...syncSlots(baseDesign(), LAYOUT_PRESETS.vertical, 4).elements, textElement, shapeElement],
+  }
+
+  equal(photoSlotCount(design), 4)
+})
+
+test('photoSlotCount returns 4 for the default vertical preset', () => {
+  equal(photoSlotCount(syncSlots(baseDesign(), LAYOUT_PRESETS.vertical, 4)), 4)
+})
+
+test('photoSlotCount clamps outside 1–8', () => {
+  equal(photoSlotCount(baseDesign()), 1)
+
+  const nine = Array.from({ length: 9 }, (_, index) =>
+    photoSlot(`slot-${index}`, 0, index * 100, 100, 80),
+  )
+  equal(photoSlotCount({ ...baseDesign(), elements: nine }), 8)
 })
