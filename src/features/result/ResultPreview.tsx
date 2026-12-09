@@ -44,7 +44,7 @@ export function ResultPreview() {
           'aria-label',
           `Strip preview with ${photos.length} photo${photos.length === 1 ? '' : 's'}`,
         )
-        canvas.className = 'block h-auto max-h-[60vh] w-auto max-w-full rounded-sm shadow-sm'
+        canvas.className = 'block h-auto max-h-[60vh] xl:max-h-[72vh] w-auto max-w-full rounded-sm shadow-sm'
         hostRef.current.replaceChildren(canvas)
         setError(null)
       }
@@ -65,7 +65,7 @@ export function ResultPreview() {
       <h2 id="result-preview-heading" className="text-base font-semibold text-gray-900">
         Preview
       </h2>
-      <div className="flex min-h-[18rem] items-center justify-center rounded-xl border border-gray-200 bg-gray-100 p-2">
+      <div className="flex min-h-[18rem] xl:min-h-[24rem] items-center justify-center rounded-xl border border-gray-200 bg-gray-100 p-2">
         <div ref={hostRef} className="flex items-center justify-center" />
       </div>
       {error && (

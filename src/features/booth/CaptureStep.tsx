@@ -105,7 +105,7 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold">
+        <h2 className="text-xl lg:text-2xl font-semibold">
           {retakeIndex === null ? 'Capture' : `Retake photo ${retakeIndex + 1}`}
         </h2>
         {retakeIndex !== null && (
@@ -152,7 +152,7 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm lg:text-base">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -228,7 +228,7 @@ export function CaptureStep({ camera, retakeIndex }: Props) {
       )}
       {retakeIndex === null && (
         <details open>
-          <summary className="cursor-pointer text-base font-semibold text-gray-900">
+          <summary className="cursor-pointer text-base lg:text-lg font-semibold text-gray-900">
             Photo settings
           </summary>
           <fieldset disabled={state.phase !== 'idle'} className="mt-3 min-w-0">

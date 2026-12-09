@@ -121,7 +121,9 @@ export function footerMetrics(
   const dateBaseline = footerBaseline - (hasFooter ? fontSize * 1.15 : 0)
 
   let clearance = pad
-  if (hasFooter) clearance += fontSize * 0.8
+  // 0.8em covers the font ascent above the baseline; the extra 0.4em is breathing
+  // room so the bottom slot never touches the footer text.
+  if (hasFooter) clearance += fontSize * 1.2
   if (hasDate) clearance += (hasFooter ? fontSize * 1.15 : 0) + dateSize * 0.8
 
   return { fontSize, dateSize, footerBaseline, dateBaseline, clearance }

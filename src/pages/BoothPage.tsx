@@ -5,6 +5,7 @@ import { Stepper } from '../components/Stepper.tsx'
 import { useCamera } from '../features/camera/useCamera.ts'
 import { CaptureStep } from '../features/booth/CaptureStep.tsx'
 import { ReviewStep } from '../features/booth/ReviewStep.tsx'
+import { TemplateStep } from '../features/booth/TemplateStep.tsx'
 import { useBoothStore } from '../store/boothStore.ts'
 
 export function BoothPage() {
@@ -57,10 +58,10 @@ export function BoothPage() {
   const stepLabel = BOOTH_STEPS[stepIndex]?.label ?? boothStep
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full space-y-6 lg:space-y-8">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">
+          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl lg:text-5xl">
             Photo booth
           </h1>
           <Link
@@ -70,14 +71,21 @@ export function BoothPage() {
             Leave booth
           </Link>
         </div>
-        <p className="text-sm text-ink-muted">Set up, shoot, and review — all on this device.</p>
+        <p className="text-sm sm:text-base text-ink-muted">Set up, shoot, and review — all on this device.</p>
 
-        <Stepper current={boothStep} />
+        <Stepper
+          current={boothStep}
+          onStepSelect={(step) => {
+            setRetakeIndex(null)
+            setBoothStep(step)
+          }}
+        />
         <p aria-live="polite" className="sr-only">
           Step {stepIndex + 1} of {BOOTH_STEPS.length}: {stepLabel}
         </p>
       </header>
 
+      {boothStep === 'template' && <TemplateStep />}
       {boothStep === 'capture' && (
         <CaptureStep key={retakeIndex ?? 'fresh'} camera={camera} retakeIndex={retakeIndex} />
       )}

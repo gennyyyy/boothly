@@ -25,6 +25,9 @@ const STEPS = [
   { short: 'Review', heading: 'Review' },
 ] as const
 
+/** Preview height budget in viewport units, so tall formats stay visible whole without scrolling. */
+const PREVIEW_HEIGHT_BUDGET_DVH = 60
+
 const railButton =
   'inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 const railCurrent = 'border-accent bg-raised font-semibold text-ink'
@@ -88,10 +91,10 @@ export function GuidedDesignerPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl tracking-tight text-ink">Design maker</h1>
+          <h1 className="font-display text-2xl tracking-tight text-ink lg:text-3xl">Design maker</h1>
           <p className="text-sm text-ink-muted">
             Guided setup · Step {step + 1} of {STEPS.length}
           </p>
@@ -152,17 +155,17 @@ export function GuidedDesignerPage() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_28rem] 2xl:grid-cols-[minmax(0,1fr)_34rem]">
         <div className="order-2 space-y-4 lg:order-none">
           <section
             aria-labelledby="guided-step-heading"
-            className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5"
+            className="rounded-2xl border border-line bg-surface p-4 shadow-soft sm:p-5 lg:p-6 xl:p-8"
           >
             <h2
               id="guided-step-heading"
               ref={headingRef}
               tabIndex={-1}
-              className="font-display text-xl tracking-tight text-ink"
+              className="font-display text-xl tracking-tight text-ink lg:text-2xl"
             >
               {current.heading}
             </h2>
@@ -206,7 +209,12 @@ export function GuidedDesignerPage() {
         </div>
 
         <div className="order-1 lg:order-none lg:sticky lg:top-24">
-          <div className="overflow-hidden rounded-2xl border border-line shadow-soft">
+          <div
+            className="mx-auto w-full overflow-hidden rounded-2xl border border-line shadow-soft"
+            style={{
+              maxWidth: `${(fitted.canvasWidth / fitted.canvasHeight) * PREVIEW_HEIGHT_BUDGET_DVH}dvh`,
+            }}
+          >
             <Preview
               design={built.design}
               layout={built.layout}

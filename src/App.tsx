@@ -49,9 +49,6 @@ function AppShell() {
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const lastPath = useRef(pathname)
-  // The design maker is dense; every other route reads at a comfortable measure.
-  const wide = pathname === '/designer' || pathname.startsWith('/designer/')
-  const shellWidth = wide ? 'max-w-[104rem]' : 'max-w-6xl'
 
   useAppliedTheme()
 
@@ -83,7 +80,7 @@ function AppShell() {
 
       <header className="sticky top-0 z-40 border-b border-line bg-surface">
         <div
-          className={`mx-auto flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 ${shellWidth}`}
+          className="mx-auto flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6"
         >
           <Link to="/" className="rounded-full py-1">
             <Logo className="inline-flex items-center gap-2 font-display text-lg font-semibold tracking-tight" />
@@ -112,7 +109,7 @@ function AppShell() {
         id="main"
         ref={mainRef}
         tabIndex={-1}
-        className={`mx-auto w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 ${shellWidth}`}
+        className="mx-auto w-full flex-1 px-4 py-6 sm:px-6 sm:py-8"
       >
         <ErrorBoundary>
           <Routes>
@@ -136,7 +133,7 @@ function AppShell() {
 
       <footer className="border-t border-line bg-surface">
         <div
-          className={`mx-auto flex w-full flex-wrap items-baseline justify-between gap-2 px-4 py-4 text-sm sm:px-6 ${shellWidth}`}
+          className="mx-auto flex w-full flex-wrap items-baseline justify-between gap-2 px-4 py-4 text-sm sm:px-6"
         >
           <p className="text-ink-muted">{BRAND.privacyNote}</p>
           <p className="text-ink-soft">Made for strips, stickers, and silly faces.</p>

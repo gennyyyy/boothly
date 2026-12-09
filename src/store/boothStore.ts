@@ -19,7 +19,7 @@ import type {
   TextProps,
 } from '../types/design.ts'
 
-export type BoothStep = 'capture' | 'review'
+export type BoothStep = 'template' | 'capture' | 'review'
 
 export interface BoothState {
   settings: BoothSettings
@@ -109,7 +109,7 @@ export const useBoothStore = create<BoothState & BoothActions>((set, get) => {
     settings: DEFAULT_SETTINGS,
     photos: [],
     cameraActive: false,
-    boothStep: 'capture',
+    boothStep: 'template',
     templateId: DEFAULT_TEMPLATE.id,
     layout: DEFAULT_TEMPLATE.layout,
     design: DEFAULT_TEMPLATE.design,

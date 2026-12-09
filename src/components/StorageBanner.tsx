@@ -12,7 +12,7 @@ export function StorageBanner() {
 
   return (
     <div role="alert" className="border-b border-danger-line bg-danger-surface text-danger">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-2 px-4 py-2 text-sm sm:px-6">
+      <div className="mx-auto flex w-full flex-wrap items-center gap-2 px-4 py-2 text-sm sm:px-6">
         <p className="min-w-0 flex-1 break-words">
           <strong className="font-semibold">Can’t save on this device.</strong>{' '}
           Your work stays in this tab only. <span className="opacity-80">({storageError})</span>

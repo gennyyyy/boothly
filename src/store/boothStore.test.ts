@@ -14,6 +14,7 @@ test('a fresh store starts on the first starter template', () => {
   const minimal = STARTER_TEMPLATES[0]
   const slotCount = minimal.design.elements.filter((element) => element.type === 'photoSlot').length
 
+  equal(state.boothStep, 'template')
   equal(state.templateId, minimal.id)
   equal(state.layout, minimal.layout)
   equal(state.design, minimal.design)

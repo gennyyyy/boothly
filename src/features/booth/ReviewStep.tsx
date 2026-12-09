@@ -10,7 +10,6 @@ import { MAX_UPLOAD_FILES, photosFromFiles, reapplyFilter } from '../camera/capt
 import { FilterPicker } from '../camera/FilterPicker.tsx'
 import { primaryButton, secondaryButton } from '../camera/styles.ts'
 import { UploadFallback } from '../camera/UploadFallback.tsx'
-import { BoothTemplatePicker } from './BoothTemplatePicker.tsx'
 
 interface Props {
   onRetake: (index: number) => void
@@ -48,7 +47,7 @@ function PhotoThumb({ photo }: { photo: CapturedPhoto }) {
   )
 }
 
-/** Review step: composited strip preview, template picker, per-photo retake, retake all, continue, upload. */
+/** Review step: composited strip preview, per-photo retake, retake all, continue, upload. */
 export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   const photos = useBoothStore((state) => state.photos)
   const design = useBoothStore((state) => state.design)
@@ -161,7 +160,7 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   if (photos.length === 0) {
     return (
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Review</h2>
+        <h2 className="text-xl lg:text-2xl font-semibold">Review</h2>
         <p className="text-sm text-gray-600">No photos yet.</p>
         <button type="button" className={primaryButton} onClick={onRetakeAll}>
           Go to capture
@@ -172,10 +171,9 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
 
   return (
     <div className="space-y-5">
-      <h2 className="text-xl font-semibold">Review</h2>
+      <h2 className="text-xl lg:text-2xl font-semibold">Review</h2>
       <p className="text-sm text-gray-600">
-        Pick a template to see your photos in it. Retake any single photo, or continue with the
-        strip as it is.
+        Retake any single photo, or continue with the strip as it is.
       </p>
 
       <section aria-labelledby="review-filter-heading">
@@ -187,16 +185,13 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
         </div>
       </section>
 
-      <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:items-start">
-        <div ref={previewRef} className="mx-auto w-full max-w-[320px] md:mx-0 md:self-center" />
-        <BoothTemplatePicker />
-      </div>
+      <div ref={previewRef} className="mx-auto w-full max-w-[320px] xl:max-w-[26rem]" />
 
       <section aria-labelledby="review-photos-heading">
         <h3 id="review-photos-heading" className="text-base font-semibold">
           Photos
         </h3>
-        <ul className="mt-2 grid grid-cols-4 gap-2">
+        <ul className="mt-2 grid grid-cols-4 gap-2 lg:grid-cols-6 xl:grid-cols-8 lg:gap-3">
           {photos.map((photo, index) => (
             <li key={photo.id} className="space-y-1">
               <PhotoThumb photo={photo} />

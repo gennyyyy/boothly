@@ -8,6 +8,7 @@ import {
   GUIDED_FORMATS,
   GUIDED_FRAMES,
   GUIDED_LAYOUTS,
+  GUIDED_PADDING,
   GUIDED_TITLE_STYLES,
   guidedReducer,
 } from './config.ts'
@@ -33,11 +34,14 @@ test('default config is a strip, white, four-photo setup', () => {
   })
 })
 
-test('format table carries the three canvas sizes', () => {
+test('format table carries the six canvas sizes', () => {
   deepEqual(GUIDED_FORMATS, [
     { id: 'strip', label: 'Strip', width: 600, height: 1800 },
     { id: 'postcard', label: 'Postcard', width: 1200, height: 1800 },
-    { id: 'square', label: 'Square', width: 1200, height: 1200 },
+    { id: '5x7', label: '5×7', width: 1500, height: 2100 },
+    { id: '6x8', label: '6×8', width: 1800, height: 2400 },
+    { id: 'story', label: 'Story', width: 1080, height: 1920 },
+    { id: 'feed', label: 'Feed', width: 1080, height: 1350 },
   ])
 })
 
@@ -53,17 +57,17 @@ test('format action resets the layout to the format default and keeps the rest',
     accents: 'hearts',
   })
 
-  const square = guidedReducer(start, { type: 'format', format: 'square' })
-  equal(square.format, 'square')
-  equal(square.layout, 'square-4')
-  equal(square.background, 'noir')
-  deepEqual(square.title, { text: 'Picnic', style: 'romantic', offsetX: 30, offsetY: -12 })
-  equal(square.footerText, 'Summer 2026')
-  equal(square.dateStamp, true)
-  equal(square.frame, 'film')
-  equal(square.accents, 'hearts')
+  const feed = guidedReducer(start, { type: 'format', format: 'feed' })
+  equal(feed.format, 'feed')
+  equal(feed.layout, 'feed-4')
+  equal(feed.background, 'noir')
+  deepEqual(feed.title, { text: 'Picnic', style: 'romantic', offsetX: 30, offsetY: -12 })
+  equal(feed.footerText, 'Summer 2026')
+  equal(feed.dateStamp, true)
+  equal(feed.frame, 'film')
+  equal(feed.accents, 'hearts')
 
-  const strip = guidedReducer(square, { type: 'format', format: 'strip' })
+  const strip = guidedReducer(feed, { type: 'format', format: 'strip' })
   equal(strip.format, 'strip')
   equal(strip.layout, 'strip-4')
 
@@ -211,7 +215,7 @@ test('other actions preserve both the title and footer offsets', () => {
     footerOffsetY: 6,
   })
   const actions = [
-    { type: 'format', format: 'square' },
+    { type: 'format', format: 'story' },
     { type: 'background', background: 'noir' },
     { type: 'layout', layout: 'strip-1' },
     { type: 'titleText', text: 'New' },
@@ -245,9 +249,9 @@ test('reset clears the title and footer offsets', () => {
 
 test('reset restores the defaults', () => {
   const changed: GuidedConfig = {
-    format: 'square',
+    format: 'feed',
     background: 'sunset',
-    layout: 'square-1',
+    layout: 'feed-1',
     title: { text: 'Hello', style: 'romantic', offsetX: 40, offsetY: 90 },
     footerText: '',
     footerOffsetX: 24,
@@ -269,7 +273,10 @@ test('every layout option belongs to its format and carries a 1–8 photo count'
   const defaults: Record<GuidedFormat, GuidedLayoutId> = {
     strip: 'strip-4',
     postcard: 'postcard-4',
-    square: 'square-4',
+    '5x7': '5x7-1',
+    '6x8': '6x8-4',
+    story: 'story-3',
+    feed: 'feed-4',
   }
 
   for (const [id, option] of Object.entries(GUIDED_LAYOUTS)) {
@@ -283,11 +290,23 @@ test('every layout option belongs to its format and carries a 1–8 photo count'
     equal(option.layout.slotBorder.style, 'none')
   }
 
-  equal(Object.keys(GUIDED_LAYOUTS).length, 7)
+  equal(Object.keys(GUIDED_LAYOUTS).length, 13)
   for (const format of GUIDED_FORMATS) {
     equal(GUIDED_LAYOUTS[defaults[format.id]].format, format.id, `${format.id} default layout exists`)
   }
   equal(defaults[GUIDED_LAYOUTS[DEFAULT_GUIDED_CONFIG.layout].format], DEFAULT_GUIDED_CONFIG.layout)
+})
+
+test('guided padding is proportional to the format width', () => {
+  equal(GUIDED_PADDING.strip, LAYOUT_PRESETS.vertical.padding)
+  equal(GUIDED_PADDING.postcard, 72)
+  equal(GUIDED_PADDING['5x7'], 90)
+  equal(GUIDED_PADDING['6x8'], 108)
+  equal(GUIDED_PADDING.story, 65)
+  equal(GUIDED_PADDING.feed, 65)
+  for (const [id, option] of Object.entries(GUIDED_LAYOUTS)) {
+    equal(option.layout.padding, GUIDED_PADDING[option.format], `${id} uses its format's padding`)
+  }
 })
 
 test('layout presets are cloned, never shared module objects', () => {

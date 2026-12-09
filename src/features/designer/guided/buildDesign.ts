@@ -45,7 +45,10 @@ const clamp = (value: number, min: number, max: number): number =>
 const DEFAULT_LAYOUTS: Record<GuidedFormat, GuidedLayoutId> = {
   strip: 'strip-4',
   postcard: 'postcard-4',
-  square: 'square-4',
+  '5x7': '5x7-1',
+  '6x8': '6x8-4',
+  story: 'story-3',
+  feed: 'feed-4',
 }
 
 const findOption = <T extends { id: string }>(items: readonly T[], id: string): T => {

@@ -21,7 +21,6 @@ const EXPECTED = [
   { id: 'starter-four-cut', name: 'Four Cut', layout: 'vertical', slots: 4 },
   { id: 'starter-mono-glam', name: 'Monochrome Glam', layout: 'vertical', slots: 4 },
   { id: 'starter-scrapbook', name: 'Scrapbook', layout: 'grid-2x2', slots: 4 },
-  { id: 'starter-scrapbook-square', name: 'Scrapbook Square', layout: 'grid-2x2', slots: 4 },
 ]
 
 const photoSlots = (template: Template): DesignElement[] =>

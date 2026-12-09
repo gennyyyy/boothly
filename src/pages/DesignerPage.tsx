@@ -197,7 +197,7 @@ export function DesignerPage() {
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl tracking-tight text-ink">Design maker</h1>
+          <h1 className="font-display text-2xl tracking-tight text-ink xl:text-3xl">Design maker</h1>
           <p className={hintClass}>
             Reference {preview.canvasWidth} × {preview.canvasHeight} px · Output{' '}
             {fitted.canvasWidth} × {fitted.canvasHeight} px · {preview.elements.length} elements
@@ -268,7 +268,7 @@ export function DesignerPage() {
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 @5xl:grid @5xl:grid-cols-[15rem_minmax(0,1fr)_18rem] @5xl:items-start">
+      <div className="flex flex-col gap-3 @5xl:grid @5xl:grid-cols-[15rem_minmax(0,1fr)_18rem] @5xl:items-start @7xl:grid-cols-[17rem_minmax(0,1fr)_20rem]">
         <div
           className={`order-2 @5xl:order-none @5xl:col-start-1 @5xl:row-start-1 ${
             tab === 'add' ? '' : 'hidden @5xl:block'

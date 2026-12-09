@@ -2,10 +2,10 @@ import { test } from 'node:test'
 import { deepEqual, equal } from 'node:assert/strict'
 import { BOOTH_STEPS, stepStatus } from './stepperSteps.ts'
 
-test('BOOTH_STEPS is the capture → review order', () => {
+test('BOOTH_STEPS is the template → capture → review order', () => {
   deepEqual(
     BOOTH_STEPS.map((step) => step.id),
-    ['capture', 'review'],
+    ['template', 'capture', 'review'],
   )
 })
 

@@ -113,7 +113,7 @@ test('footerMetrics reserves a band that clears the footer and date', () => {
   const footerOnly = footerMetrics(600, 1800, 16, true, false)
   close(footerOnly.fontSize, 21)
   close(footerOnly.footerBaseline, 1784)
-  close(footerOnly.clearance, 16 + 21 * 0.8)
+  close(footerOnly.clearance, 16 + 21 * 1.2)
 
   const both = footerMetrics(600, 1800, 16, true, true)
   ok(both.dateBaseline < both.footerBaseline)

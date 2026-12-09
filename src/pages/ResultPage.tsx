@@ -24,7 +24,7 @@ export function ResultPage() {
     <article className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">Your strip</h1>
+          <h1 className="font-display text-3xl tracking-tight text-ink sm:text-4xl lg:text-5xl">Your strip</h1>
           <p className="text-sm text-ink-muted">
             Download your strip when you're ready. {BRAND.privacyNote}
           </p>
@@ -39,14 +39,14 @@ export function ResultPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
         <div className="lg:sticky lg:top-24">
           <ResultPreview />
         </div>
         <ExportPanel />
       </div>
 
-      <p className="rounded-2xl border border-line bg-raised p-4 text-sm text-ink-muted">
+      <p className="rounded-2xl border border-line bg-raised p-4 text-sm text-ink-muted lg:p-5 lg:text-base">
         This session is temporary: refreshing the page clears your photos. Save a template in the
         design maker if you want to keep a look for next time.
       </p>

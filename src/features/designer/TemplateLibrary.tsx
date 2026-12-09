@@ -35,14 +35,14 @@ function TemplateCard({
 }) {
   const starter = isStarterTemplate(template)
   return (
-    <li className="flex flex-col rounded-lg border border-gray-200 bg-white p-2">
-      <div className="flex h-40 items-center justify-center overflow-hidden rounded bg-gray-50 p-1">
+    <li className="flex flex-col rounded-lg border border-gray-200 bg-white p-2 lg:p-3">
+      <div className="flex h-40 items-center justify-center overflow-hidden rounded bg-gray-50 p-1 lg:h-48 xl:h-56 2xl:h-64">
         <TemplateThumbnail design={template.design} layout={template.layout} />
       </div>
 
       <div className="mt-2 flex flex-1 flex-col gap-2">
         <div className="flex items-start justify-between gap-1">
-          <h3 className="min-w-0 truncate text-sm font-medium text-gray-900" title={template.name}>
+          <h3 className="min-w-0 truncate text-sm font-medium text-gray-900 lg:text-base" title={template.name}>
             {template.name}
           </h3>
           {starter && (
@@ -133,9 +133,9 @@ export function TemplateLibrary() {
   }
 
   return (
-    <section aria-labelledby="template-library-heading" className="space-y-4">
+    <section aria-labelledby="template-library-heading" className="space-y-4 lg:space-y-6">
       <div className="space-y-1">
-        <h2 id="template-library-heading" className="text-xl font-semibold tracking-tight">
+        <h2 id="template-library-heading" className="text-xl font-semibold tracking-tight lg:text-2xl">
           Templates
         </h2>
         <p className={hintClass}>
@@ -154,7 +154,7 @@ export function TemplateLibrary() {
           </p>
         ))}
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4 xl:grid-cols-5 2xl:grid-cols-6">
         {templates.map(({ key, template }) => (
           <TemplateCard
             key={key}

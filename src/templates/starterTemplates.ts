@@ -682,24 +682,6 @@ export const STARTER_TEMPLATES: readonly Template[] = [
     decorate: (top, slots) => [...scrapbookTape(slots, 'scrapbook'), ...scrapbookTrim(top, 1706)],
   }),
 
-  starter({
-    id: 'starter-scrapbook-square',
-    name: 'Scrapbook Square',
-    tags: ['occasion:birthday', 'trend:scrapbook', 'format:square', 'palette:warm'],
-    recommendedFilter: 'warm',
-    pack: SCRAPBOOK_PACK,
-    layout: presetLayout('grid-2x2', {
-      padding: 72,
-      gap: 14,
-      slotCornerRadius: 2,
-      slotBorder: { color: '#D6C7A8', width: 1, style: 'solid' },
-    }),
-    design: base(1200, 1200, { type: 'solid', color: '#F7F1E3' }, frame(), false),
-    decorate: (top, slots) => [
-      ...scrapbookTape(slots, 'scrapbook-square'),
-      ...scrapbookTrim(top, 1140),
-    ],
-  }),
 ]
 
 const STARTER_OBJECTS = new Set(STARTER_TEMPLATES)

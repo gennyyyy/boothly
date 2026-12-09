@@ -254,7 +254,7 @@ test('title color follows the background palette on dark and light backgrounds',
   for (const background of ['noir', 'white'] as const) {
     const palette = footerPalette(GUIDED_BACKGROUNDS.find((item) => item.id === background)!.background)
     const { design } = buildGuidedDesign(
-      configFor('square-4', { background, title: titled(TITLE, 'romantic') }),
+      configFor('feed-4', { background, title: titled(TITLE, 'romantic') }),
     )
     const title = design.elements.find((element) => element.id === 'guided-title')
     ok(title && title.type === 'text', `${background}: title exists`)
@@ -287,7 +287,7 @@ test('background, frame, footer text and date stamp flow from the config', () =>
 test('ids are deterministic and builds never mutate the option tables', () => {
   const tables = () => structuredClone({ GUIDED_LAYOUTS, GUIDED_BACKGROUNDS, GUIDED_FRAMES, GUIDED_TITLE_STYLES })
   const before = tables()
-  const config = configFor('square-4', {
+  const config = configFor('feed-4', {
     title: titled(TITLE, 'classic'),
     accents: 'confetti',
     frame: 'thin-white',
@@ -304,8 +304,8 @@ test('ids are deterministic and builds never mutate the option tables', () => {
     second.design.elements.map((element) => element.id),
   )
   equal(new Set(first.design.elements.map((element) => element.id)).size, first.design.elements.length)
-  ok(first.layout !== GUIDED_LAYOUTS['square-4'].layout, 'layout is cloned')
-  ok(first.layout.slotBorder !== GUIDED_LAYOUTS['square-4'].layout.slotBorder, 'slotBorder is cloned')
+  ok(first.layout !== GUIDED_LAYOUTS['feed-4'].layout, 'layout is cloned')
+  ok(first.layout.slotBorder !== GUIDED_LAYOUTS['feed-4'].layout.slotBorder, 'slotBorder is cloned')
   deepEqual(tables(), before)
 })
 
