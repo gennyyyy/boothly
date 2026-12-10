@@ -11,7 +11,7 @@
  * been shot yet.
  */
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { photoSlotCount } from '../../lib/layouts.ts'
@@ -56,12 +56,10 @@ const FADE_CLASSES = [
 const fadeClass = (distance: number): string => FADE_CLASSES[Math.min(distance, 3)]
 
 /**
- * Fan glide/fade. Animations are always on by product decision, so the OS
- * reduced-motion preference is deliberately ignored; `motion-reduce:duration-300!`
- * stays because index.css zeroes every duration under reduce.
+ * Fan glide/fade. The global reduced-motion kill in index.css zeroes the
+ * duration, so a reduce user still gets the final opacity/scale, just instantly.
  */
-const cardMotionClass =
-  'transition-[opacity,scale] duration-300 ease-out motion-reduce:duration-300!'
+const cardMotionClass = 'transition-[opacity,scale] duration-300 ease-out'
 
 /**
  * How many faded neighbours fit on each side of the centred card. One pitch is
@@ -78,9 +76,6 @@ function neighboursPerSide(rowWidth: number, cardWidth: number, gap: number): nu
 
 const emptyCtaClass =
   'mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line-strong bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-raised'
-
-const arrowClass =
-  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-surface text-lg leading-none text-ink transition-colors hover:bg-raised disabled:opacity-40'
 
 function TemplateCard({
   template,
@@ -104,6 +99,7 @@ function TemplateCard({
     <li
       aria-hidden={clone || undefined}
       data-card={clone ? undefined : template.id}
+      data-template={template.id}
       className="w-56 shrink-0 snap-center lg:w-64 xl:w-72"
     >
       <button
@@ -111,6 +107,7 @@ function TemplateCard({
         tabIndex={clone ? -1 : undefined}
         aria-pressed={clone ? undefined : selected}
         onClick={onSelect}
+        onMouseDown={(event) => event.preventDefault()}
         className={`${cardClass} ${selected ? cardSelectedClass : cardIdleClass} ${fadeClass(
           distance,
         )} ${cardMotionClass} focus-visible:scale-100 focus-visible:opacity-100`}
@@ -150,10 +147,12 @@ function TemplateCard({
  * The applied template is the cursor when it lives in this tab; otherwise the
  * cursor starts on the first card without applying anything. The arrows move
  * that cursor by one, wrapping at both ends, and apply the landed template, so
- * they double as the keyboard path to selection. The row wraps visually too:
- * as many decorative clones as fit per side surround the real cards, filling
- * the width however few templates exist, while the accessible set stays the
- * real cards only (clones are aria-hidden and untabbable).
+ * they double as the keyboard path to selection. Swiping the row selects the
+ * card that settles nearest the row centre, then recentres on its real card;
+ * settles caused by our own recentring scroll are ignored. The row wraps
+ * visually too: as many decorative clones as fit per side surround the real
+ * cards, filling the width however few templates exist, while the accessible
+ * set stays the real cards only (clones are aria-hidden and untabbable).
  */
 function TemplateCarousel({
   templates,
@@ -171,6 +170,16 @@ function TemplateCarousel({
   const shown = useRef(false)
   /** What the row was last centred on: a resize re-centres instantly, a cursor move glides. */
   const centredId = useRef<string | null>(null)
+  /** Template id our own smooth recentring is gliding to; its settle must not select. */
+  const programmatic = useRef<string | null>(null)
+  /** In-flight rAF glide; a new glide or unmount cancels it. */
+  const glideFrame = useRef<number | null>(null)
+  /** Snap value saved while a glide has snapping suspended; null when none is in flight. */
+  const glideSnap = useRef<string | null>(null)
+  /** Pending scroll-settle debounce (fallback for browsers without `scrollend`). */
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Latest settle handler, so the native `scrollend` listener always runs fresh props. */
+  const settleRef = useRef<() => void>(() => {})
   /** Faded neighbours per side; null until the visible row has been measured. */
   const [perSide, setPerSide] = useState<number | null>(null)
 
@@ -192,6 +201,45 @@ function TemplateCarousel({
       : undefined
   }
 
+  /** Cancel an in-flight glide and put scroll snapping back. */
+  const cancelGlide = (): void => {
+    if (glideFrame.current !== null) cancelAnimationFrame(glideFrame.current)
+    glideFrame.current = null
+    if (glideSnap.current !== null) {
+      if (rowRef.current) rowRef.current.style.scrollSnapType = glideSnap.current
+      glideSnap.current = null
+    }
+  }
+
+  /**
+   * Deterministic glide with easeOutCubic. Native smooth scrolling gets cancelled
+   * by the browser's focused-button scroll-into-view and by snap retargeting, which
+   * reads as a jump. Snapping is suspended for the animation only: it otherwise
+   * resolves every scrollLeft write to the nearest card pitch and quantizes the
+   * glide. Always animates on purpose: the carousel ignores prefers-reduced-motion.
+   */
+  const glideTo = (row: HTMLElement, left: number): void => {
+    cancelGlide()
+    glideSnap.current = row.style.scrollSnapType
+    row.style.scrollSnapType = 'none'
+    const start = row.scrollLeft
+    const distance = left - start
+    const startedAt = performance.now()
+    const tick = (now: number): void => {
+      const progress = Math.min(1, (now - startedAt) / 280)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      row.scrollLeft = start + distance * eased
+      if (progress < 1) {
+        glideFrame.current = requestAnimationFrame(tick)
+      } else {
+        row.style.scrollSnapType = glideSnap.current ?? ''
+        glideSnap.current = null
+        glideFrame.current = null
+      }
+    }
+    glideFrame.current = requestAnimationFrame(tick)
+  }
+
   const centreCard = (id: string, smooth: boolean): void => {
     const row = rowRef.current
     const card = findCard(id)
@@ -203,8 +251,103 @@ function TemplateCarousel({
       (row.clientWidth - card.offsetWidth) / 2
     // StrictMode runs effects twice; a settled row makes the second pass a no-op.
     if (Math.abs(row.scrollLeft - left) <= 1) return
-    row.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' })
+    if (smooth) {
+      programmatic.current = id
+      glideTo(row, left)
+    } else {
+      cancelGlide()
+      row.scrollTo({ left, behavior: 'auto' })
+    }
   }
+
+  /** The card centre (real or clone) closest to the row viewport centre, by template id. */
+  const nearestTemplateId = (row: HTMLElement): string | null => {
+    const rowCentre = row.getBoundingClientRect().left + row.clientWidth / 2
+    let nearest: string | null = null
+    let best = Number.POSITIVE_INFINITY
+    row.querySelectorAll<HTMLElement>('[data-template]').forEach((card) => {
+      const rect = card.getBoundingClientRect()
+      const distance = Math.abs(rect.left + rect.width / 2 - rowCentre)
+      if (distance < best) {
+        best = distance
+        nearest = card.dataset.template ?? null
+      }
+    })
+    return nearest
+  }
+
+  /**
+   * Runs once per scroll settle: after `scrollend`, or 150ms after the last
+   * `scroll` event where that event is unsupported. Selects the nearest card,
+   * then recentres on its real card; the settle of that recentring glide is
+   * recognised by `programmatic` and ignored, so no feedback selection happens.
+   */
+  const settle = (): void => {
+    // A glide in flight emits a scrollend per write; skipping those settles keeps
+    // the programmatic guard until the glide's own final settle, which is ignored
+    // by the glidedTo check below. Post-glide swipes still settle (glideFrame null).
+    if (glideFrame.current !== null) return
+    if (settleTimer.current !== null) {
+      clearTimeout(settleTimer.current)
+      settleTimer.current = null
+    }
+    const row = rowRef.current
+    if (!row || row.clientWidth === 0) return
+    // Our own glide just finished: clear the guard and ignore this settle.
+    // A different nearest card means the user scrolled over it, so fall through.
+    const glidedTo = programmatic.current
+    programmatic.current = null
+    if (count < 2) return
+    const id = nearestTemplateId(row)
+    if (!id) return
+    if (glidedTo !== null && id === glidedTo) return
+    const template = templates.find((item) => item.id === id)
+    if (!template) return
+    if (id === templateId) {
+      // Already applied: just put the row back on the real card, no store write.
+      centreCard(id, true)
+      return
+    }
+    onSelect(template)
+    centreCard(id, true)
+  }
+  useLayoutEffect(() => {
+    settleRef.current = settle
+  })
+
+  // The debounced fallback: every scroll pushes the settle 150ms out, so it runs
+  // only once the row has stopped moving (momentum and snap included).
+  const onRowScroll = (): void => {
+    if (!active) return
+    if (settleTimer.current !== null) clearTimeout(settleTimer.current)
+    settleTimer.current = setTimeout(() => {
+      settleTimer.current = null
+      settleRef.current()
+    }, 150)
+  }
+
+  // Native `scrollend` settles immediately where supported; the listener is
+  // harmless in browsers that never fire it (the debounce covers those).
+  useLayoutEffect(() => {
+    if (!active) return
+    const row = rowRef.current
+    if (!row) return
+    const onScrollEnd = (): void => settleRef.current()
+    row.addEventListener('scrollend', onScrollEnd)
+    return () => row.removeEventListener('scrollend', onScrollEnd)
+  }, [active])
+
+  // A pending debounce or glide must not fire after the carousel unmounts.
+  useEffect(
+    () => () => {
+      if (settleTimer.current !== null) clearTimeout(settleTimer.current)
+      if (glideFrame.current !== null) cancelAnimationFrame(glideFrame.current)
+      if (glideSnap.current !== null && rowRef.current) {
+        rowRef.current.style.scrollSnapType = glideSnap.current
+      }
+    },
+    [],
+  )
 
   // Measure once per row resize (and when the panel reappears). clientWidth is the
   // row viewport, so wrapping clones can never feed back into the count.
@@ -238,27 +381,18 @@ function TemplateCarousel({
     centredId.current = centreId
   }, [active, centreId, perSide])
 
-  const step = (direction: 1 | -1): void => {
-    if (count < 2) return
-    // From "nothing applied in this tab" (selectedIndex -1) the centred card is
-    // the first: › applies it, ‹ wraps to the clone of the last on its left.
-    if (selectedIndex === -1) {
-      onSelect(direction === 1 ? templates[0] : templates[count - 1])
-      return
-    }
-    onSelect(templates[(selectedIndex + direction + count) % count])
-  }
-
-  /** A clone is only visual: select its real template and put the cursor back on the real card. */
-  const selectClone = (template: Template): void => {
+  /**
+   * Select a card and glide the row onto its real card. A clone is only visual, so
+   * clicking one also moves the cursor back to the real card.
+   */
+  const selectTemplate = (template: Template, fromClone = false): void => {
     onSelect(template)
-    findCard(template.id)?.querySelector('button')?.focus({ preventScroll: true })
-    // Recentre explicitly: when the template was already applied, no state change
-    // re-runs the centring effect.
-    centreCard(template.id, true)
+    if (fromClone) findCard(template.id)?.querySelector('button')?.focus({ preventScroll: true })
+    // A changed selection re-runs the centring effect, which glides once; only
+    // re-selecting the applied template needs an explicit centre (no state change).
+    if (template.id === templateId) centreCard(template.id, true)
   }
 
-  const canStep = count > 1
   /**
    * Clones fan out from the cursor, wrapping repeatedly, so both sides always match.
    * Distances are visual (from the centred card, across the real cards too), so the
@@ -282,34 +416,19 @@ function TemplateCarousel({
     : []
 
   return (
-    <div>
-      <div className="mb-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        <button
-          type="button"
-          aria-label="Previous template"
-          disabled={!canStep}
-          onClick={() => step(-1)}
-          className={arrowClass}
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          aria-label="Next template"
-          disabled={!canStep}
-          onClick={() => step(1)}
-          className={arrowClass}
-        >
-          ›
-        </button>
-      </div>
+    <div className="rounded-2xl border border-line bg-surface p-2 sm:p-3">
       <ul
         ref={rowRef}
         role="list"
+        onScroll={onRowScroll}
         onFocus={(event) => {
           // Keyboard focus must stay able to see its ring: proximity snapping
           // never yanks the row, so recentre the focused card explicitly.
-          const id = (event.target as HTMLElement).closest('li')?.dataset.card
+          // Pointer focus is not :focus-visible; recentring on mousedown would
+          // slide the card out from under the cursor and swallow the click.
+          const target = event.target as HTMLElement
+          if (!target.matches(':focus-visible')) return
+          const id = target.closest('li')?.dataset.card
           if (id) centreCard(id, true)
         }}
         className="flex snap-x snap-proximity gap-3 overflow-x-auto overscroll-contain scroll-p-2 pt-2 pb-3 px-[calc(50%_-_7rem)] lg:px-[calc(50%_-_8rem)] xl:px-[calc(50%_-_9rem)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -321,7 +440,7 @@ function TemplateCarousel({
             template={template}
             selected={false}
             distance={distance}
-            onSelect={() => selectClone(template)}
+            onSelect={() => selectTemplate(template, true)}
           />
         ))}
         {templates.map((template, index) => (
@@ -330,7 +449,7 @@ function TemplateCarousel({
             template={template}
             selected={selectedIndex === index}
             distance={Math.abs(index - centreIndex)}
-            onSelect={() => onSelect(template)}
+            onSelect={() => selectTemplate(template)}
           />
         ))}
         {rightNeighbours.map(({ template, distance }) => (
@@ -340,7 +459,7 @@ function TemplateCarousel({
             template={template}
             selected={false}
             distance={distance}
-            onSelect={() => selectClone(template)}
+            onSelect={() => selectTemplate(template, true)}
           />
         ))}
       </ul>
@@ -461,14 +580,29 @@ export function TemplateStep() {
         )}
       </div>
 
-      <button
-        type="button"
-        className={primaryButton}
-        disabled={!selected}
-        onClick={() => setBoothStep('capture')}
-      >
-        {selected ? `Use ${selected.name}` : 'Choose a template'}
-      </button>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className={`${primaryButton} min-h-11 min-w-11 justify-center px-0`}
+          aria-label={selected ? `Use ${selected.name} and continue` : 'Choose a template'}
+          disabled={!selected}
+          onClick={() => setBoothStep('capture')}
+        >
+          <svg
+            width={20}
+            height={20}
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 10h12M11 5l5 5-5 5" />
+          </svg>
+        </button>
+      </div>
     </section>
   )
 }

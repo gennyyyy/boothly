@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BRAND } from '../../config/brand.ts'
 import { render } from '../../lib/compositor.ts'
 import { photoSlotCount } from '../../lib/layouts.ts'
 import { preloadDesignImages } from '../../lib/imageCache.ts'
@@ -16,7 +15,15 @@ interface Props {
   onRetakeAll: () => void
 }
 
-function PhotoThumb({ photo }: { photo: CapturedPhoto }) {
+function PhotoThumb({
+  photo,
+  index,
+  onRetake,
+}: {
+  photo: CapturedPhoto
+  index: number
+  onRetake: (index: number) => void
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -37,13 +44,26 @@ function PhotoThumb({ photo }: { photo: CapturedPhoto }) {
   }, [photo])
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={192}
-      height={144}
-      aria-hidden="true"
-      className="h-auto w-full rounded bg-gray-100"
-    />
+    <button
+      type="button"
+      onClick={() => onRetake(index)}
+      aria-label={`Retake photo ${index + 1}`}
+      className="relative block w-full rounded"
+    >
+      <canvas
+        ref={canvasRef}
+        width={160}
+        height={160}
+        aria-hidden="true"
+        className="h-auto w-full rounded bg-gray-100"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-[11px] text-white"
+      >
+        Retake
+      </span>
+    </button>
   )
 }
 
@@ -123,8 +143,11 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
           'aria-label',
           `Strip preview with ${photos.length} photo${photos.length === 1 ? '' : 's'}`,
         )
-        canvas.style.width = '100%'
+        canvas.style.maxWidth = '100%'
+        canvas.style.maxHeight = 'min(75vh, calc(100vh - 22rem))'
+        canvas.style.width = 'auto'
         canvas.style.height = 'auto'
+        canvas.style.margin = '0 auto'
         canvas.style.display = 'block'
         previewRef.current.replaceChildren(canvas)
       } catch {
@@ -160,7 +183,7 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
   if (photos.length === 0) {
     return (
       <div className="space-y-4">
-        <h2 className="text-xl lg:text-2xl font-semibold">Review</h2>
+        <h2 className="sr-only">Review</h2>
         <p className="text-sm text-gray-600">No photos yet.</p>
         <button type="button" className={primaryButton} onClick={onRetakeAll}>
           Go to capture
@@ -171,83 +194,83 @@ export function ReviewStep({ onRetake, onRetakeAll }: Props) {
 
   return (
     <div className="space-y-5">
-      <h2 className="text-xl lg:text-2xl font-semibold">Review</h2>
-      <p className="text-sm text-gray-600">
-        Retake any single photo, or continue with the strip as it is.
-      </p>
+      <h2 className="sr-only">Review</h2>
 
-      <section aria-labelledby="review-filter-heading">
-        <h3 id="review-filter-heading" className="text-base font-semibold">
-          Filter
-        </h3>
-        <div className="mt-2">
-          <FilterPicker />
+      <div className="grid gap-5 md:mx-auto md:max-w-6xl md:grid-cols-[minmax(0,26rem)_minmax(0,75vh)] md:items-start md:gap-8">
+        <div
+          ref={previewRef}
+          className="mx-auto w-full max-w-[320px] md:col-start-2 md:row-start-1 md:max-w-none"
+        />
+
+        <div className="space-y-4 md:col-start-1 md:row-start-1">
+          <section aria-labelledby="review-filter-heading">
+            <h3 id="review-filter-heading" className="text-base font-semibold">
+              Filter
+            </h3>
+            <div className="mt-2">
+              <FilterPicker />
+            </div>
+          </section>
+
+          <section aria-labelledby="review-photos-heading">
+            <h3 id="review-photos-heading" className="text-base font-semibold">
+              Photos
+            </h3>
+            <ul
+              className="mt-2 grid max-w-[16rem] grid-rows-2 gap-2"
+              style={{
+                gridTemplateColumns: `repeat(${Math.ceil(photos.length / 2)}, minmax(0, 1fr))`,
+              }}
+            >
+              {photos.map((photo, index) => (
+                <li key={photo.id}>
+                  <PhotoThumb photo={photo} index={index} onRetake={onRetake} />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={secondaryButton} onClick={onRetakeAll}>
+              Retake all
+            </button>
+            <Link
+              to="/result"
+              className={`${primaryButton}${filterMismatch ? ' opacity-50' : ''}`}
+              aria-disabled={filterMismatch || undefined}
+              onClick={(event) => {
+                // Leaving mid-bake drops the filtered result: /result would keep raw photos.
+                if (filterMismatch) event.preventDefault()
+              }}
+            >
+              Continue
+            </Link>
+          </div>
+
+          <UploadFallback label="Upload photos instead" onFiles={handleFiles} max={limit} />
+
+          {busy && (
+            <p role="status" className="text-sm text-gray-600">
+              Processing photos…
+            </p>
+          )}
+          {filterMismatch && !filterError && (
+            <p role="status" className="text-sm text-gray-600">
+              Applying filter…
+            </p>
+          )}
+          {filterError && (
+            <p role="alert" className="text-sm text-red-700">
+              {filterError}
+            </p>
+          )}
+          {notice && (
+            <p role="alert" className="text-sm text-red-700">
+              {notice}
+            </p>
+          )}
         </div>
-      </section>
-
-      <div ref={previewRef} className="mx-auto w-full max-w-[320px] xl:max-w-[26rem]" />
-
-      <section aria-labelledby="review-photos-heading">
-        <h3 id="review-photos-heading" className="text-base font-semibold">
-          Photos
-        </h3>
-        <ul className="mt-2 grid grid-cols-4 gap-2 lg:grid-cols-6 xl:grid-cols-8 lg:gap-3">
-          {photos.map((photo, index) => (
-            <li key={photo.id} className="space-y-1">
-              <PhotoThumb photo={photo} />
-              <button
-                type="button"
-                onClick={() => onRetake(index)}
-                aria-label={`Retake photo ${index + 1}`}
-                className="min-h-11 w-full rounded-md border border-gray-300 px-1 text-xs font-medium text-gray-900 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
-              >
-                Retake
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={secondaryButton} onClick={onRetakeAll}>
-          Retake all
-        </button>
-        <Link
-          to="/result"
-          className={`${primaryButton}${filterMismatch ? ' opacity-50' : ''}`}
-          aria-disabled={filterMismatch || undefined}
-          onClick={(event) => {
-            // Leaving mid-bake drops the filtered result: /result would keep raw photos.
-            if (filterMismatch) event.preventDefault()
-          }}
-        >
-          Continue
-        </Link>
       </div>
-
-      <UploadFallback label="Upload photos instead" onFiles={handleFiles} max={limit} />
-
-      {busy && (
-        <p role="status" className="text-sm text-gray-600">
-          Processing photos…
-        </p>
-      )}
-      {filterMismatch && !filterError && (
-        <p role="status" className="text-sm text-gray-600">
-          Applying filter…
-        </p>
-      )}
-      {filterError && (
-        <p role="alert" className="text-sm text-red-700">
-          {filterError}
-        </p>
-      )}
-      {notice && (
-        <p role="alert" className="text-sm text-red-700">
-          {notice}
-        </p>
-      )}
-      <p className="text-sm text-gray-600">{BRAND.privacyNote}</p>
     </div>
   )
 }

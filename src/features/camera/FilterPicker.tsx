@@ -18,7 +18,7 @@ export function FilterPicker() {
   return (
     <fieldset>
       <legend className="sr-only">Filter</legend>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+      <div className="grid grid-cols-7 gap-2">
         {FILTERS.map((id) => (
           <label key={id} className="cursor-pointer">
             <input
@@ -31,7 +31,7 @@ export function FilterPicker() {
             />
             <span
               aria-hidden="true"
-              className="block h-10 rounded-md ring-offset-1 peer-checked:ring-2 peer-checked:ring-gray-900 peer-focus-visible:ring-2 peer-focus-visible:ring-gray-500"
+              className="block aspect-square rounded-md ring-offset-1 peer-checked:ring-2 peer-checked:ring-gray-900 peer-focus-visible:ring-2 peer-focus-visible:ring-gray-500"
               style={{ background: SWATCH, filter: FILTER_CSS[id] }}
             />
             <span className="mt-1 block text-center text-xs text-gray-700 peer-checked:font-semibold peer-checked:text-gray-900">
