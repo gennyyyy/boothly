@@ -46,7 +46,7 @@ function TemplateCard({
             {template.name}
           </h3>
           {starter && (
-            <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-gray-500">
+            <span className="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-gray-500">
               Starter
             </span>
           )}

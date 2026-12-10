@@ -30,7 +30,7 @@ export function HomePage() {
               {BRAND.tagline}
             </h1>
 
-            <p className="mt-5 max-w-xl text-base text-ink-muted sm:text-lg xl:max-w-3xl xl:text-xl">
+            <p className="mt-5 max-w-xl text-pretty text-base text-ink-muted sm:text-lg xl:max-w-3xl xl:text-xl">
               Shoot with your camera or upload photos you already have, then pick a layout and a
               filter. Your strip is ready to download in under a minute.
             </p>

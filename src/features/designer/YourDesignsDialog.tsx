@@ -68,7 +68,8 @@ export function YourDesignsDialog({ open, onClose }: { open: boolean; onClose: (
               aria-label={selecting ? 'Cancel design selection' : 'Select designs to delete'}
               aria-pressed={selecting}
               onClick={toggleSelecting}
-              className={`${dangerButtonClass} aria-pressed:border-red-700 aria-pressed:bg-red-700 aria-pressed:text-white aria-pressed:hover:bg-red-800`}
+              // Bypasses dangerButtonClass: the unlayered bridge repaint (.bg-white/.text-red-700) would beat the pressed utilities.
+              className="inline-flex items-center justify-center gap-1 rounded-md border border-line-strong bg-surface px-2 py-1 text-xs font-medium text-danger hover:bg-danger-surface aria-pressed:border-danger aria-pressed:bg-danger aria-pressed:text-danger-ink aria-pressed:hover:bg-danger pointer-coarse:min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1"
             >
               <svg
                 aria-hidden="true"
@@ -113,12 +114,12 @@ export function YourDesignsDialog({ open, onClose }: { open: boolean; onClose: (
                     onClick={() =>
                       selecting ? toggleSelected(template.id) : openDesign(template.id)
                     }
-                    className={`relative w-full rounded text-left transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-1 ${selected ? 'ring-2 ring-red-600 ring-offset-1' : ''}`}
+                    className={`relative w-full rounded text-left transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 ${selected ? 'ring-2 ring-danger ring-offset-1' : ''}`}
                   >
                     <span className="relative flex h-40 items-center justify-center overflow-hidden rounded bg-gray-50 p-1">
                       <TemplateThumbnail design={template.design} layout={template.layout} />
                       {selected && (
-                        <span className="absolute left-1 top-1 rounded bg-red-700 px-1.5 py-0.5 text-xs font-semibold text-white">
+                        <span className="absolute left-1 top-1 rounded bg-danger px-1.5 py-0.5 text-xs font-semibold text-danger-ink">
                           Selected
                         </span>
                       )}

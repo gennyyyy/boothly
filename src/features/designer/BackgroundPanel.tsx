@@ -27,7 +27,7 @@ const newGradient = (): BackgroundDesign => ({
 })
 
 const swatchClass =
-  'h-7 w-9 cursor-pointer rounded border border-gray-300 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600'
+  'h-7 w-9 cursor-pointer rounded border border-gray-300 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
 
 export function BackgroundPanel({
   background,

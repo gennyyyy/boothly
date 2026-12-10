@@ -198,7 +198,7 @@ function StickerFields({ props, onCommit }: { props: StickerProps; onCommit: Com
             type="button"
             aria-label={`Use ${emoji}`}
             aria-pressed={props.emoji === emoji && !props.src}
-            className="inline-flex h-7 items-center justify-center rounded-md border border-gray-300 bg-white text-base leading-none hover:bg-gray-50 aria-pressed:border-gray-900 aria-pressed:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+            className="inline-flex h-7 items-center justify-center rounded-md border border-gray-300 bg-white text-base leading-none hover:bg-gray-50 aria-pressed:border-gray-900 aria-pressed:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             onClick={() => onCommit({ props: { emoji, src: '' } })}
           >
             {emoji}

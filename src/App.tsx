@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { BRAND } from './config/brand.ts'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { AmbientDecor } from './components/AmbientDecor.tsx'
 import { Logo } from './components/Logo.tsx'
 import { StorageBanner } from './components/StorageBanner.tsx'
 import { ThemeToggle } from './components/ThemeToggle.tsx'
@@ -53,10 +54,12 @@ function AppShell() {
   useAppliedTheme()
 
   // HashRouter cannot use #main anchors, so the skip link moves focus by hand.
-  // On route changes, focus the main landmark so screen readers land on the new page.
+  // On route changes, focus the main landmark so screen readers land on the new page,
+  // and reset the window scroll (instant, not smooth) so the new page starts at the top.
   useEffect(() => {
     if (lastPath.current === pathname) return
     lastPath.current = pathname
+    window.scrollTo(0, 0)
     mainRef.current?.focus({ preventScroll: true })
   }, [pathname])
 
@@ -66,7 +69,10 @@ function AppShell() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-page text-ink">
+    /* No bg on this div: html/body carry --color-page in index.css, and a background
+       here would paint over the fixed -z-10 AmbientDecor layer rendered as first child. */
+    <div className="flex min-h-svh flex-col text-ink">
+      <AmbientDecor />
       <a
         href="#main"
         onClick={(event) => {

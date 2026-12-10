@@ -158,7 +158,7 @@ export function ColorField({
         <input
           id={id}
           type="color"
-          className="h-7 w-9 cursor-pointer rounded border border-gray-300 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+          className="h-7 w-9 cursor-pointer rounded border border-gray-300 bg-white p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           value={swatch}
           disabled={disabled}
           onChange={(event) => onChange(event.currentTarget.value)}
@@ -220,7 +220,7 @@ export function ToggleField({
     <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
       <input
         type="checkbox"
-        className="h-4 w-4 rounded border-gray-300 accent-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+        className="h-4 w-4 rounded border-gray-300 accent-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.checked)}

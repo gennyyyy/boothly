@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Plan docs quote class names; keep them out of the automatic content scan. */
+@source not "../docs";
 
 /* Class-based dark mode: App toggles `.dark` on <html> from settings.theme. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -16,7 +18,7 @@
   --color-ink-muted: #845c6b; /* tuned from #8a6170 so hints still pass AA on raised */
   --color-ink-soft: #8a6170;
   --color-line: #f5cbd8;
-  --color-line-strong: #b87c90; /* 3:1 on surface — input/button outlines must be visible */
+  --color-line-strong: #b0738a; /* 3.14:1 on raised — input/button outlines must be visible */
   --color-primary: #f7bfd2; /* soft pink, e.g. active nav pill */
   --color-primary-ink: #3f2630;
   --color-accent: #c81e4a; /* action red */
@@ -27,6 +29,7 @@
   --color-danger: #b01742;
   --color-danger-surface: #fff0f3;
   --color-danger-line: #f7c6d2;
+  --color-danger-ink: #ffffff;
   --color-ok: #1f6e52;
   --color-shadow: rgb(200 30 74 / 0.16);
 
@@ -42,7 +45,7 @@
   --color-ink-muted: #cfa6b4;
   --color-ink-soft: #b98e9d;
   --color-line: #4b2e39;
-  --color-line-strong: #8a6373; /* 3:1 on surface */
+  --color-line-strong: #9a6a7c; /* 3.29:1 on raised */
   --color-primary: #f4a9c0;
   --color-primary-ink: #2c1a21;
   --color-accent: #f4a9c0; /* dark action = soft pink with dark ink (8.8:1) */
@@ -53,6 +56,7 @@
   --color-danger: #ff9db4;
   --color-danger-surface: #3e1b25;
   --color-danger-line: #6e2a3c;
+  --color-danger-ink: #2c1a21;
   --color-ok: #9ce5c8;
   --color-shadow: rgb(0 0 0 / 0.5);
 }
@@ -72,7 +76,6 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background-color: var(--color-page);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -96,6 +99,15 @@ main:focus-visible {
   outline: none;
 }
 
+/* 16px stops iOS Safari from zooming the viewport when a field is focused. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Motion never gates content: countdown/flash state changes still happen, just instantly. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -106,6 +118,39 @@ main:focus-visible {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * Ambient background float (AmbientDecor): transform-only keyframes; shapes pick a
+ * duration (8–14s) and negative delay inline so phases differ from load. The global
+ * reduced-motion kill above already freezes these to a single frame — no extra rule.
+ */
+@keyframes ambient-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes ambient-drift-tilt {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+.ambient-drift {
+  animation: ambient-drift 9s ease-in-out infinite;
+}
+
+.ambient-drift-tilt {
+  animation: ambient-drift-tilt 9s ease-in-out infinite;
 }
 
 /*
@@ -176,7 +221,7 @@ main:focus-visible {
   color: var(--color-ok);
 }
 .bg-red-50,
-.hover\:bg-red-50:hover {
+.hover\:bg-red-50:hover:not([aria-pressed='true']) {
   background-color: var(--color-danger-surface);
 }
 .border-red-200 {
@@ -209,7 +254,6 @@ main:focus-visible {
 /* Accent remap, last on purpose: it must beat the surface/text rules above. */
 .bg-gray-900 {
   background-color: var(--color-accent);
-  border-radius: 9999px; /* feature primary buttons become pills like the app chrome */
 }
 /* Feature primary buttons pair bg-gray-900 with text-white; the token keeps the text readable in both themes. */
 .bg-gray-900.text-white {

@@ -3,7 +3,7 @@ import { ELEMENT_TYPE_GLYPH, elementLabel } from './elements.ts'
 import { headingClass, hintClass, panelClass } from './ui.ts'
 
 const iconButtonClass =
-  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-xs text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-xs text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:h-8 pointer-coarse:w-8'
 
 const iconDangerClass = `${iconButtonClass} text-red-700 hover:bg-red-50`
 
@@ -56,7 +56,7 @@ export function LayersPanel({
                   type="button"
                   onClick={() => onSelect(element.id)}
                   aria-current={selected ? 'true' : undefined}
-                  className="flex min-w-0 flex-1 items-center gap-1 rounded px-1 py-1 text-left text-xs text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+                  className="flex min-w-0 flex-1 items-center gap-1 rounded px-1 py-1 text-left text-xs text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 >
                   <span aria-hidden="true" className="w-4 shrink-0 text-center text-gray-400">
                     {ELEMENT_TYPE_GLYPH[element.type]}

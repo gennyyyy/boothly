@@ -31,7 +31,9 @@ const brandPlugin = (): Plugin => ({
       `<meta property="og:title" content="${BRAND.name}">`,
       `<meta property="og:site_name" content="${BRAND.name}">`,
       `<meta property="og:description" content="${BRAND.tagline}">`,
-      `<meta name="theme-color" content="${BRAND.themeColor}">`,
+      `<meta name="theme-color" content="${BRAND.themeColor}" media="(prefers-color-scheme: light)">`,
+      /* `#221318` matches `--color-page` in the `.dark` block of src/index.css. */
+      `<meta name="theme-color" content="#221318" media="(prefers-color-scheme: dark)">`,
       `<link rel="manifest" href="/manifest.webmanifest">`,
     ].join('\n    ')
     return html
