@@ -788,7 +788,7 @@ export const STARTER_TEMPLATES: readonly Template[] = [
       rows: 1,
       gap: 0,
       padding: 70,
-      slotAspectRatio: 0.8,
+      slotAspectRatio: 1,
       slotCornerRadius: 12,
     }),
     design: base(
@@ -811,28 +811,28 @@ export const STARTER_TEMPLATES: readonly Template[] = [
         stroke: '#F59E0B',
         strokeWidth: 2,
       }),
-      text('trading-stat-type', 70, 880, 400, 24, {
+      text('trading-stat-type', 70, 830, 400, 24, {
         text: 'TYPE: STAR',
         size: 20,
         weight: 500,
         align: 'left',
         color: '#E5E7EB',
       }),
-      text('trading-stat-rarity', 70, 912, 400, 24, {
+      text('trading-stat-rarity', 70, 862, 400, 24, {
         text: 'RARITY: 1/1',
         size: 20,
         weight: 500,
         align: 'left',
         color: '#E5E7EB',
       }),
-      text('trading-stat-class', 70, 944, 400, 24, {
+      text('trading-stat-class', 70, 894, 400, 24, {
         text: 'CLASS: GUEST',
         size: 20,
         weight: 500,
         align: 'left',
         color: '#E5E7EB',
       }),
-      shape('trading-gem', 610, 862, 72, 72, { shape: 'circle', fill: '#F59E0B' }),
+      shape('trading-gem', 590, 846, 72, 72, { shape: 'circle', fill: '#F59E0B' }),
     ],
   }),
 
@@ -865,7 +865,7 @@ export const STARTER_TEMPLATES: readonly Template[] = [
         stroke: '#8A6D3B',
         strokeWidth: 3,
       }),
-      text('large-format-names', 0, 2400 - 240, 1800, 29, {
+      text('large-format-names', 0, 2400 - 320, 1800, 29, {
         text: 'NAME ONE  ·  NAME TWO',
         size: 24,
         weight: 500,
@@ -950,7 +950,7 @@ export const STARTER_TEMPLATES: readonly Template[] = [
         letterSpacing: 4,
         color: '#8A6D3B',
       }),
-      shape('two-up-heart', 287, top - 40, 26, 26, { shape: 'heart', fill: '#B08D57' }),
+      shape('two-up-heart', 60, top - 74, 26, 26, { shape: 'heart', fill: '#B08D57' }),
     ],
   }),
 
