@@ -221,7 +221,7 @@ export function TextStep({ config, dispatch }: StepProps) {
               >
                 <span
                   className="text-lg leading-tight text-ink"
-                  style={{ fontFamily: `"${style.font}", serif` }}
+                  style={{ fontFamily: `"${style.font}", serif`, fontStyle: 'normal' }}
                 >
                   {style.label}
                 </span>

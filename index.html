@@ -7,24 +7,25 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!--
-      Split on purpose: app-chrome faces (Fredoka + Inter) block first paint, the six
-      canvas/design faces do not. Both stylesheets stay in the DOM from first parse, so
-      `document.fonts.load` in the canvas code can still fetch a face on demand.
+      Split on purpose: the one app-chrome face (Cormorant Garamond) blocks first paint,
+      the canvas/design faces (Inter, Fredoka, …) do not. Both stylesheets stay in the DOM
+      from first parse, so `document.fonts.load` in the canvas code can still fetch a face
+      on demand.
     -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Inter:wght@300..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400..700;1,400..700&display=swap"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400..700&family=Lobster&family=Pacifico&family=Playfair+Display:wght@400..800&family=Poppins:wght@300..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400..700&family=Fredoka:wght@300..700&family=Inter:wght@300..800&family=Lobster&family=Pacifico&family=Playfair+Display:wght@400..800&family=Poppins:wght@300..800&display=swap"
       media="print"
       onload="this.media='all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400..700&family=Lobster&family=Pacifico&family=Playfair+Display:wght@400..800&family=Poppins:wght@300..800&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400..700&family=Fredoka:wght@300..700&family=Inter:wght@300..800&family=Lobster&family=Pacifico&family=Playfair+Display:wght@400..800&family=Poppins:wght@300..800&display=swap"
       />
     </noscript>
     <title>{{brand}}</title>

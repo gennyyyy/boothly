@@ -82,6 +82,7 @@ function PresetSwatch({ preset }: { preset: ElementPreset }) {
         className="w-full truncate text-center text-[11px] leading-none"
         style={{
           fontFamily: `"${swatch.font}", sans-serif`,
+          fontStyle: 'normal',
           fontWeight: swatch.weight,
           color: swatch.color,
           letterSpacing: swatch.letterSpacing > 0 ? Math.min(1.5, swatch.letterSpacing / 2) : undefined,

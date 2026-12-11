@@ -69,8 +69,8 @@ function AppShell() {
   }
 
   return (
-    /* No bg on this div: html/body carry --color-page in index.css, and a background
-       here would paint over the fixed -z-10 AmbientDecor layer rendered as first child. */
+    /* No bg on this div: html/body carry --color-page in index.css; a background here
+       would paint over the fixed -z-10 AmbientDecor layer rendered as first child. */
     <div className="flex min-h-svh flex-col text-ink">
       <AmbientDecor />
       <a

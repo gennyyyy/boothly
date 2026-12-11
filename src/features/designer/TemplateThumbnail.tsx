@@ -1,7 +1,12 @@
 /**
- * Live template thumbnail: the compositor at ~0.12 (× DPR, capped at 2) so cards stay
- * crisp. Renders one animation frame later and caches the small canvas per design, so a
- * remount (duplicate, tab switch) never re-renders the same template.
+ * Live template thumbnail: the compositor rendered at the size the canvas is displayed at
+ * (× DPR, capped at 2) so cards stay crisp at any box size. Renders one animation frame
+ * later and caches the canvas per design + render size, so a remount (duplicate, tab
+ * switch) never re-renders the same template at the same size.
+ *
+ * The render size is measured from the canvas's parent, so callers must give that parent a
+ * definite height; otherwise `THUMBNAIL_SCALE` is the fallback. ponytail: if that coupling
+ * ever breaks, pass an explicit size prop instead of guessing.
  *
  * Passing session `photos` composites them into the slots and skips the cache: the photos
  * differ per session, so a cached generic thumbnail would be wrong.
@@ -9,13 +14,18 @@
 
 import { useEffect, useRef } from 'react'
 import { render } from '../../lib/compositor.ts'
+import { fitDesign } from '../../lib/fit.ts'
 import { preloadDesignImages } from '../../lib/imageCache.ts'
 import type { LayoutConfig, StripDesign } from '../../types/design.ts'
 
+/** Fallback for parents with no measurable height (e.g. a hidden dialog panel). */
 const THUMBNAIL_SCALE = 0.12
 const MAX_PIXEL_RATIO = 2
 
-const cache = new WeakMap<StripDesign, { layout: LayoutConfig; canvas: HTMLCanvasElement }>()
+const cache = new WeakMap<
+  StripDesign,
+  { layout: LayoutConfig; key: number; canvas: HTMLCanvasElement }
+>()
 
 /** Canvas-only fonts are not loaded by the document; request the faces the design uses. */
 async function ensureDesignFonts(design: StripDesign): Promise<void> {
@@ -50,8 +60,20 @@ export function TemplateThumbnail({
 
     const frame = requestAnimationFrame(() => {
       const paint = async (): Promise<void> => {
+        // Match the box the canvas is displayed in. `render` composes `fitDesign`, so the
+        // fitted height (not the stored canvas height) is the scale denominator. Use the
+        // layout height: the hero parent is rotated, which inflates its bounding rect.
+        const cssHeight = host.parentElement?.clientHeight ?? 0
+        const pixelRatio =
+          typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+        const scale =
+          cssHeight > 0
+            ? (cssHeight * pixelRatio) / fitDesign(design, layout).canvasHeight
+            : THUMBNAIL_SCALE * pixelRatio
+        const key = Math.round(scale * 1000)
+
         const hit = session ? undefined : cache.get(design)
-        let source = hit && hit.layout === layout ? hit.canvas : undefined
+        let source = hit && hit.layout === layout && hit.key === key ? hit.canvas : undefined
 
         if (!source) {
           try {
@@ -60,12 +82,8 @@ export function TemplateThumbnail({
             // Fonts and images are best effort; the thumbnail still draws.
           }
           if (cancelled) return
-          const pixelRatio =
-            typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
-          source = render(design, layout, session ? [...session] : [], {
-            scale: THUMBNAIL_SCALE * pixelRatio,
-          })
-          if (!session) cache.set(design, { layout, canvas: source })
+          source = render(design, layout, session ? [...session] : [], { scale })
+          if (!session) cache.set(design, { layout, key, canvas: source })
         }
 
         host.width = source.width

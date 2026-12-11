@@ -9,11 +9,12 @@ import { useNavigate } from 'react-router-dom'
 import { useBoothStore } from '../../store/boothStore.ts'
 import { STARTER_TEMPLATES, isStarterTemplate } from '../../templates/starterTemplates.ts'
 import type { Template } from '../../types/design.ts'
-import { ConfirmDialog, NameDialog } from './dialogs.tsx'
+import { ConfirmDialog, Modal, NameDialog } from './dialogs.tsx'
 import { TemplateThumbnail } from './TemplateThumbnail.tsx'
 import { buttonClass, dangerButtonClass, hintClass } from './ui.ts'
 
 type DialogState =
+  | { kind: 'preview'; template: Template }
   | { kind: 'rename'; template: Template }
   | { kind: 'delete'; template: Template }
   | null
@@ -22,13 +23,13 @@ type Notice = { tone: 'ok' | 'error'; text: string } | null
 
 function TemplateCard({
   template,
-  onUse,
+  onPreview,
   onRename,
   onDuplicate,
   onDelete,
 }: {
   template: Template
-  onUse: () => void
+  onPreview: () => void
   onRename: () => void
   onDuplicate: () => void
   onDelete: () => void
@@ -56,10 +57,10 @@ function TemplateCard({
           <button
             type="button"
             className={buttonClass}
-            aria-label={`Use template: ${template.name}`}
-            onClick={onUse}
+            aria-label={`Preview template: ${template.name}`}
+            onClick={onPreview}
           >
-            Use template
+            Preview
           </button>
           {!starter && (
             <>
@@ -132,6 +133,13 @@ export function TemplateLibrary() {
     setDialog(null)
   }
 
+  /** Preview's primary action: apply the template and jump to the booth. */
+  const usePreviewTemplate = (): void => {
+    if (dialog?.kind !== 'preview') return
+    startWithTemplate(dialog.template)
+    setDialog(null)
+  }
+
   return (
     <section aria-labelledby="template-library-heading" className="space-y-4 lg:space-y-6">
       <div className="space-y-1">
@@ -159,7 +167,7 @@ export function TemplateLibrary() {
           <TemplateCard
             key={key}
             template={template}
-            onUse={() => startWithTemplate(template)}
+            onPreview={() => setDialog({ kind: 'preview', template })}
             onRename={() => setDialog({ kind: 'rename', template })}
             onDuplicate={() => {
               duplicateTemplate(template.id)
@@ -194,6 +202,28 @@ export function TemplateLibrary() {
         onConfirm={confirmDelete}
         onClose={() => setDialog(null)}
       />
+
+      <Modal
+        open={dialog?.kind === 'preview'}
+        title={dialog?.kind === 'preview' ? dialog.template.name : ''}
+        panelClassName="w-[min(30rem,calc(100vw-2rem))]"
+        onClose={() => setDialog(null)}
+      >
+        {/* Definite height: TemplateThumbnail measures its parent to render large. */}
+        <div className="flex h-[60vh] max-h-[36rem] items-center justify-center overflow-hidden rounded bg-gray-50 p-2">
+          {dialog?.kind === 'preview' && (
+            <TemplateThumbnail design={dialog.template.design} layout={dialog.template.layout} />
+          )}
+        </div>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" className={buttonClass} onClick={() => setDialog(null)}>
+            Close
+          </button>
+          <button type="button" className={buttonClass} onClick={usePreviewTemplate}>
+            Use template
+          </button>
+        </div>
+      </Modal>
     </section>
   )
 }

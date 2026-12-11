@@ -6,8 +6,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fredoka", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Cormorant Garamond", "Playfair Display", serif;
+  --font-display: "Cormorant Garamond", "Playfair Display", serif;
 
   /* Sweet & cozy — light palette. The `.dark` block below flips the same tokens. */
   --color-page: #fff4f7;
@@ -76,14 +76,25 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
+  /* Inherited by every descendant, so nav, buttons, inputs and placeholders are italic too. */
+  font-style: italic;
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Display face for headings the app owns and the ones feature panels render. */
+/*
+ * Display face for headings the app owns and the ones feature panels render.
+ * Unlayered italic mirror of the `font-display` utility so the logo lockup, which
+ * takes the utility rather than an h1/h2 tag, matches the headings.
+ */
 h1,
 h2 {
   font-family: var(--font-display);
+  font-style: italic;
+}
+
+.font-display {
+  font-style: italic;
 }
 
 /* One focus indicator for every control, including those styled inside feature modules. */
@@ -108,9 +119,13 @@ main:focus-visible {
   }
 }
 
-/* Motion never gates content: countdown/flash state changes still happen, just instantly. */
+/*
+ * Motion never gates content: countdown/flash state changes still happen, just instantly.
+ * The ambient decoration is the one deliberate exception: `:not(...)` below keeps the two
+ * drift classes out of the kill so they animate regardless of the preference (product choice).
+ */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.ambient-drift):not(.ambient-drift-tilt),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
@@ -122,8 +137,9 @@ main:focus-visible {
 
 /*
  * Ambient background float (AmbientDecor): transform-only keyframes; shapes pick a
- * duration (8–14s) and negative delay inline so phases differ from load. The global
- * reduced-motion kill above already freezes these to a single frame — no extra rule.
+ * duration (8–14s) and negative delay inline so phases differ from load. These animate
+ * even under reduced-motion by explicit product choice — the kill rule above excludes
+ * them via `:not(.ambient-drift):not(.ambient-drift-tilt)`; they are decoration only.
  */
 @keyframes ambient-drift {
   0%,
@@ -131,7 +147,7 @@ main:focus-visible {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-12px);
   }
 }
 
@@ -141,7 +157,7 @@ main:focus-visible {
     transform: translateY(0) rotate(-6deg);
   }
   50% {
-    transform: translateY(-8px) rotate(2deg);
+    transform: translateY(-10px) rotate(2deg);
   }
 }
 
@@ -151,6 +167,13 @@ main:focus-visible {
 
 .ambient-drift-tilt {
   animation: ambient-drift-tilt 9s ease-in-out infinite;
+}
+
+/* Touch: a 300ms fade reads as lag after a swipe settles — selection lands instantly. */
+@media (pointer: coarse) {
+  .template-card-motion {
+    transition-duration: 0ms;
+  }
 }
 
 /*

@@ -59,7 +59,7 @@ const fadeClass = (distance: number): string => FADE_CLASSES[Math.min(distance, 
  * Fan glide/fade. The global reduced-motion kill in index.css zeroes the
  * duration, so a reduce user still gets the final opacity/scale, just instantly.
  */
-const cardMotionClass = 'transition-[opacity,scale] duration-300 ease-out'
+const cardMotionClass = 'template-card-motion transition-[opacity,scale] duration-300 ease-out'
 
 /**
  * How many faded neighbours fit on each side of the centred card. One pitch is
@@ -148,8 +148,9 @@ function TemplateCard({
  * cursor starts on the first card without applying anything. The arrows move
  * that cursor by one, wrapping at both ends, and apply the landed template, so
  * they double as the keyboard path to selection. Swiping the row selects the
- * card that settles nearest the row centre, then recentres on its real card;
- * settles caused by our own recentring scroll are ignored. The row wraps
+ * card nearest the row centre live during the swipe, so the fan re-fades as it
+ * moves; once the swipe settles, the row is only recentred on the selected
+ * card. Settles caused by our own recentring scroll are ignored. The row wraps
  * visually too: as many decorative clones as fit per side surround the real
  * cards, filling the width however few templates exist, while the accessible
  * set stays the real cards only (clones are aria-hidden and untabbable).
@@ -180,6 +181,8 @@ function TemplateCarousel({
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   /** Latest settle handler, so the native `scrollend` listener always runs fresh props. */
   const settleRef = useRef<() => void>(() => {})
+  /** True while a user-driven swipe moves the row: the centring effect must not glide mid-swipe. */
+  const scrolling = useRef(false)
   /** Faded neighbours per side; null until the visible row has been measured. */
   const [perSide, setPerSide] = useState<number | null>(null)
 
@@ -283,6 +286,9 @@ function TemplateCarousel({
    * recognised by `programmatic` and ignored, so no feedback selection happens.
    */
   const settle = (): void => {
+    // Motion has stopped: the finger no longer owns the row, so every settle path
+    // may re-centre.
+    scrolling.current = false
     // A glide in flight emits a scrollend per write; skipping those settles keeps
     // the programmatic guard until the glide's own final settle, which is ignored
     // by the glidedTo check below. Post-glide swipes still settle (glideFrame null).
@@ -315,10 +321,28 @@ function TemplateCarousel({
     settleRef.current = settle
   })
 
-  // The debounced fallback: every scroll pushes the settle 150ms out, so it runs
-  // only once the row has stopped moving (momentum and snap included).
+  // Live selection while swiping: the card nearest the centre is applied on every
+  // scroll, so the fan re-fades during the fling instead of after it. Our own
+  // recentring glides are excluded (their settle must not re-select; the next
+  // scroll re-checks). The debounce keeps arming on every scroll — suppressing it
+  // mid-glide would leave non-scrollend browsers with no settle after the glide.
   const onRowScroll = (): void => {
     if (!active) return
+    if (programmatic.current === null) {
+      const row = rowRef.current
+      if (row && row.clientWidth > 0) {
+        // A user swipe owns the scroll position until it settles; mark it so the
+        // centring effect won't glide mid-swipe (settle clears the flag).
+        scrolling.current = true
+        const id = nearestTemplateId(row)
+        if (id && id !== templateId) {
+          const template = templates.find((item) => item.id === id)
+          if (template) onSelect(template)
+        }
+      }
+    }
+    // The debounced fallback: every scroll pushes the settle 150ms out, so it runs
+    // only once the row has stopped moving (momentum and snap included).
     if (settleTimer.current !== null) clearTimeout(settleTimer.current)
     settleTimer.current = setTimeout(() => {
       settleTimer.current = null
@@ -376,6 +400,13 @@ function TemplateCarousel({
       return
     }
     if (!centreId || perSide === null) return
+    // Mid-swipe the finger owns the scroll: update only the cursor bookkeeping
+    // (so the next change knows it moved) and let the settle re-centre instead.
+    if (scrolling.current) {
+      shown.current = true
+      centredId.current = centreId
+      return
+    }
     centreCard(centreId, shown.current && centredId.current !== centreId)
     shown.current = true
     centredId.current = centreId
