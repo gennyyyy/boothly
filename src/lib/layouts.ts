@@ -67,6 +67,10 @@ export function photoSlotCount(design: StripDesign): number {
 /**
  * Position of slot `index` inside a fitted uniform grid. Slots are row-major.
  * Pure arithmetic — `syncSlots` and the designer overlay can share it.
+ *
+ * Vertical edges round down: `slotRects` fits grids flush against the reserved
+ * footer/date band, so rounding a fractional `y`/`height` up would paint the last
+ * slot up to 1px into that band. Horizontal edges stay centered with `round`.
  */
 export function slotRect(
   index: number,
@@ -82,9 +86,9 @@ export function slotRect(
   const column = index % safeColumns
   return {
     x: Math.round(originX + column * (slotWidth + gap)),
-    y: Math.round(originY + row * (slotHeight + gap)),
+    y: Math.floor(originY + row * (slotHeight + gap)),
     width: Math.round(slotWidth),
-    height: Math.round(slotHeight),
+    height: Math.floor(slotHeight),
   }
 }
 
