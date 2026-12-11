@@ -1111,17 +1111,17 @@ export const STARTER_TEMPLATES: readonly Template[] = [
         stroke: '#141210',
         strokeWidth: 1,
       }),
-      text('newsprint-caption-edition', 120, 892, 1560, 22, {
+      text('newsprint-caption-edition', 120, 884, 1560, 22, {
         text: 'PHOTO BOOTH EDITION  ·  VOL. I  ·  NO. 01',
         size: 18,
         color: '#141210',
       }),
-      text('newsprint-caption-print', 120, 918, 1560, 22, {
+      text('newsprint-caption-print', 120, 910, 1560, 22, {
         text: 'PRINTED IN SEPIA  ·  CUT ALONG THE HAIRLINE',
         size: 18,
         color: '#141210',
       }),
-      text('newsprint-caption-date', 120, 944, 1560, 22, {
+      text('newsprint-caption-date', 120, 936, 1560, 22, {
         text: 'SATURDAY EDITION  ·  PRICE $0.00',
         size: 18,
         color: '#141210',
