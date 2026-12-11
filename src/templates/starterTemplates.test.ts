@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import { deepEqual, equal, ok } from 'node:assert/strict'
 import { BRAND_TOKEN } from '../config/brand.ts'
+import { footerMetrics } from '../lib/geometry.ts'
 import { FILTER_CSS } from '../lib/filters.ts'
+import { slotRects } from '../lib/layouts.ts'
 import { validateTemplate } from '../lib/storage.ts'
 import type { DesignElement, Template } from '../types/design.ts'
 import { STARTER_TEMPLATES, isStarterTemplate } from './starterTemplates.ts'
@@ -27,6 +29,12 @@ const EXPECTED = [
   { id: 'starter-large-format', name: 'Large Format', layout: 'grid-2x2', slots: 4 },
   { id: 'starter-logo-strip', name: 'Logo Strip', layout: 'custom', slots: 3 },
   { id: 'starter-two-up', name: 'Two Up', layout: 'custom', slots: 2 },
+  { id: 'starter-quince-blush', name: 'Quinceañera Blush', layout: 'vertical', slots: 4 },
+  { id: 'starter-quince-butterfly', name: 'Quinceañera Butterfly', layout: 'custom', slots: 3 },
+  { id: 'starter-art-deco', name: 'Art Deco', layout: 'vertical', slots: 4 },
+  { id: 'starter-newsprint', name: 'Newsprint', layout: 'custom', slots: 3 },
+  { id: 'starter-sage-wedding', name: 'Sage Wedding', layout: 'grid-2x2', slots: 4 },
+  { id: 'starter-graduation', name: 'Graduation', layout: 'vertical', slots: 4 },
 ]
 
 const photoSlots = (template: Template): DesignElement[] =>
@@ -128,7 +136,13 @@ test('every starter carries trend metadata', () => {
     )
   }
 
-  deepEqual(Object.fromEntries(packs), { classics: 0, formats: 3, 'mono-glam': 1, scrapbook: 2 })
+  deepEqual(Object.fromEntries(packs), {
+    classics: 0,
+    formats: 3,
+    'mono-glam': 1,
+    scrapbook: 2,
+    occasions: 4,
+  })
 })
 
 test('starter packs are declared and ordered', () => {
@@ -138,10 +152,26 @@ test('starter packs are declared and ordered', () => {
   equal(packOrder('classics'), 0)
   equal(packOrder('mono-glam'), 1)
   equal(packOrder('scrapbook'), 2)
+  equal(packOrder('occasions'), 4)
   for (const template of STARTER_TEMPLATES) {
     ok(Number.isInteger(template.pack?.order), `${template.id}: pack order`)
   }
   equal(STARTER_TEMPLATES[0].id, 'starter-minimal')
+})
+
+test('photo slots stay clear of the footer band', () => {
+  for (const template of STARTER_TEMPLATES) {
+    const slots = slotRects(template.design, template.layout, photoSlots(template).length)
+    const clearance = footerMetrics(
+      template.design.canvasWidth,
+      template.design.canvasHeight,
+      template.layout.padding,
+      true,
+      template.design.dateStamp,
+    ).clearance
+    const bottom = Math.max(...slots.map((rect) => rect.y + rect.height))
+    ok(bottom <= template.design.canvasHeight - clearance, `${template.id}: footer overlap`)
+  }
 })
 
 test('isStarterTemplate matches only the built-in objects', () => {

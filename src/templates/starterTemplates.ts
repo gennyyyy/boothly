@@ -38,6 +38,9 @@ const FORMATS_PACK: TemplatePackRef = { id: 'formats', name: 'Formats', order: 3
 const MONO_GLAM_PACK: TemplatePackRef = { id: 'mono-glam', name: 'Monochrome Glam', order: 1 }
 const SCRAPBOOK_PACK: TemplatePackRef = { id: 'scrapbook', name: 'Scrapbook', order: 2 }
 
+/** Occasions share a pack: quinceañera, art deco, newsprint, weddings, graduation. */
+const OCCASIONS_PACK: TemplatePackRef = { id: 'occasions', name: 'Occasions', order: 4 }
+
 /** Photo slots get zIndex 0..n-1 from `syncSlots`; decorations paint above them. */
 const DECOR_Z = 100
 
@@ -951,6 +954,256 @@ export const STARTER_TEMPLATES: readonly Template[] = [
         color: '#8A6D3B',
       }),
       shape('two-up-heart', 60, top - 74, 26, 26, { shape: 'heart', fill: '#B08D57' }),
+    ],
+  }),
+
+  // --- Occasion skins (pack: Occasions): six dated-occasion designs from the 2026 catalogue. ---
+
+  starter({
+    id: 'starter-quince-blush',
+    name: 'Quinceañera Blush',
+    tags: ['occasion:quinceanera', 'trend:floral', 'format:strip-2x6', 'palette:blush'],
+    recommendedFilter: null,
+    pack: OCCASIONS_PACK,
+    layout: presetLayout('vertical', { padding: 66, gap: 10, slotCornerRadius: 8 }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#FDE7EF' },
+      frame({ style: 'double', color: '#C9A227', width: 10, cornerRadius: 10 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('quince-blush-title', 66, top - 92, 468, 53, {
+        text: 'Mis Quince',
+        font: 'Playfair Display',
+        size: 44,
+        color: '#9D174D',
+      }),
+      sticker('quince-blush-flower', 56, top - 104, 44, '🌸'),
+      sticker('quince-blush-butterfly', 504, top - 100, 40, '🦋'),
+      shape('quince-blush-rule', 230, top - 40, 140, 2, {
+        shape: 'line',
+        stroke: '#C9A227',
+        strokeWidth: 2,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-quince-butterfly',
+    name: 'Quinceañera Butterfly',
+    photoCount: 3,
+    tags: ['occasion:quinceanera', 'trend:floral', 'format:strip-2x6', 'palette:sage'],
+    recommendedFilter: null,
+    pack: OCCASIONS_PACK,
+    layout: presetLayout('custom', {
+      columns: 1,
+      rows: 3,
+      gap: 16,
+      padding: 74,
+      slotAspectRatio: 4 / 3,
+    }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#F6FAF4' },
+      frame({ style: 'double', color: '#C9A227', width: 8, cornerRadius: 8 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('quince-butterfly-title', 0, top - 120, 600, 103, {
+        text: 'XV',
+        font: 'Bebas Neue',
+        size: 86,
+        weight: 400,
+        color: '#9D174D',
+      }),
+      text('quince-butterfly-subtitle', 0, top - 36, 600, 26, {
+        text: 'MIS QUINCE',
+        size: 22,
+        letterSpacing: 8,
+        color: '#6B5B45',
+      }),
+      sticker('quince-butterfly-left', 58, top - 116, 36, '🦋'),
+      sticker('quince-butterfly-right', 506, top - 116, 36, '🦋'),
+    ],
+  }),
+
+  starter({
+    id: 'starter-art-deco',
+    name: 'Art Deco',
+    tags: ['trend:art-deco', 'occasion:party', 'format:strip-2x6', 'palette:noir'],
+    recommendedFilter: null,
+    pack: OCCASIONS_PACK,
+    layout: presetLayout('vertical', { padding: 58, gap: 8 }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#0B0F19' },
+      frame({ style: 'solid', color: '#C9A227', width: 8 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('art-deco-title', 0, top - 84, 600, 48, {
+        text: 'THE GATSBY',
+        font: 'Bebas Neue',
+        size: 40,
+        weight: 400,
+        letterSpacing: 6,
+        color: '#C9A227',
+      }),
+      shape('art-deco-rule', 200, top - 30, 200, 2, {
+        shape: 'line',
+        stroke: '#C9A227',
+        strokeWidth: 2,
+      }),
+      shape('art-deco-flare-left', 60, top - 78, 120, 2, {
+        shape: 'line',
+        stroke: '#C9A227',
+        strokeWidth: 2,
+        rotation: 30,
+      }),
+      shape('art-deco-flare-right', 420, top - 78, 120, 2, {
+        shape: 'line',
+        stroke: '#C9A227',
+        strokeWidth: 2,
+        rotation: 330,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-newsprint',
+    name: 'Newsprint',
+    photoCount: 3,
+    tags: ['trend:newsprint', 'occasion:wedding', 'format:postcard-4x6', 'palette:paper'],
+    recommendedFilter: 'sepia',
+    pack: OCCASIONS_PACK,
+    layout: presetLayout('custom', {
+      columns: 3,
+      rows: 1,
+      gap: 20,
+      padding: 130,
+      slotAspectRatio: 0.72,
+    }),
+    design: base(
+      1800,
+      1200,
+      { type: 'solid', color: '#E9E1CE' },
+      frame({ style: 'solid', color: '#141210', width: 4 }),
+      true,
+    ),
+    decorate: () => [
+      text('newsprint-masthead', 0, 36, 1800, 106, {
+        text: 'THE DAILY',
+        font: 'Playfair Display',
+        size: 88,
+        color: '#141210',
+      }),
+      shape('newsprint-rule', 120, 146, 1560, 4, {
+        shape: 'line',
+        stroke: '#141210',
+        strokeWidth: 4,
+      }),
+      shape('newsprint-hairline', 120, 156, 1560, 1, {
+        shape: 'line',
+        stroke: '#141210',
+        strokeWidth: 1,
+      }),
+      text('newsprint-caption-edition', 120, 892, 1560, 22, {
+        text: 'PHOTO BOOTH EDITION  ·  VOL. I  ·  NO. 01',
+        size: 18,
+        color: '#141210',
+      }),
+      text('newsprint-caption-print', 120, 918, 1560, 22, {
+        text: 'PRINTED IN SEPIA  ·  CUT ALONG THE HAIRLINE',
+        size: 18,
+        color: '#141210',
+      }),
+      text('newsprint-caption-date', 120, 944, 1560, 22, {
+        text: 'SATURDAY EDITION  ·  PRICE $0.00',
+        size: 18,
+        color: '#141210',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-sage-wedding',
+    name: 'Sage Wedding',
+    tags: ['occasion:wedding', 'trend:botanical', 'format:postcard-4x6', 'palette:sage'],
+    recommendedFilter: 'warm',
+    pack: OCCASIONS_PACK,
+    layout: presetLayout('grid-2x2', { padding: 104, gap: 20, slotCornerRadius: 2 }),
+    design: base(
+      1200,
+      1800,
+      { type: 'solid', color: '#DDE3D5' },
+      frame({ style: 'double', color: '#556B4F', width: 10, cornerRadius: 4 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('sage-title', 0, top - 88, 1200, 53, {
+        text: 'Ava & Noah',
+        font: 'Playfair Display',
+        size: 44,
+        color: '#3F4A3A',
+      }),
+      sticker('sage-leaf', 1120, top - 96, 48, '🌿'),
+      shape('sage-rule', 510, top - 32, 180, 2, {
+        shape: 'line',
+        stroke: '#556B4F',
+        strokeWidth: 2,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-graduation',
+    name: 'Graduation',
+    tags: ['occasion:graduation', 'trend:celebration', 'format:strip-2x6', 'palette:noir'],
+    recommendedFilter: null,
+    pack: OCCASIONS_PACK,
+    layout: presetLayout('vertical', { padding: 62, gap: 10 }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#0B0F19' },
+      frame({ style: 'solid', color: '#C9A227', width: 8 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('graduation-title', 0, top - 86, 600, 46, {
+        text: 'CLASS OF 2027',
+        font: 'Bebas Neue',
+        size: 38,
+        weight: 400,
+        letterSpacing: 4,
+        color: '#FDE68A',
+      }),
+      sticker('graduation-cap', 60, top - 100, 44, '🎓'),
+      shape('graduation-confetti-1', 500, top - 96, 10, 10, {
+        shape: 'circle',
+        fill: '#C9A227',
+      }),
+      shape('graduation-confetti-2', 524, top - 96, 10, 10, {
+        shape: 'circle',
+        fill: '#C9A227',
+      }),
+      shape('graduation-confetti-3', 548, top - 96, 10, 10, {
+        shape: 'circle',
+        fill: '#C9A227',
+      }),
+      shape('graduation-confetti-4', 572, top - 96, 10, 10, {
+        shape: 'circle',
+        fill: '#C9A227',
+      }),
+      shape('graduation-rule', 220, top - 34, 160, 2, {
+        shape: 'line',
+        stroke: '#C9A227',
+        strokeWidth: 2,
+      }),
     ],
   }),
 
