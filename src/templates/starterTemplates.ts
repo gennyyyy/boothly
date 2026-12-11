@@ -682,6 +682,278 @@ export const STARTER_TEMPLATES: readonly Template[] = [
     decorate: (top, slots) => [...scrapbookTape(slots, 'scrapbook'), ...scrapbookTrim(top, 1706)],
   }),
 
+  // --- Structural formats (pack: Formats): solo, print and strip shapes from the 2026 catalogue. ---
+
+  starter({
+    id: 'starter-postcard-solo',
+    name: 'Postcard Solo',
+    photoCount: 1,
+    tags: ['format:postcard-4x6', 'trend:editorial', 'occasion:wedding', 'palette:cream'],
+    recommendedFilter: 'warm',
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 1,
+      rows: 1,
+      gap: 0,
+      padding: 90,
+      slotAspectRatio: 0.8,
+      slotCornerRadius: 0,
+    }),
+    design: base(
+      1200,
+      1800,
+      { type: 'solid', color: '#F7F1E3' },
+      frame({ style: 'double', color: '#8A6D3B', width: 14, cornerRadius: 4 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('postcard-title', 0, top - 76, 1200, 48, {
+        text: 'PORTRAIT',
+        font: 'Playfair Display',
+        size: 40,
+        letterSpacing: 10,
+        color: '#8A6D3B',
+      }),
+      shape('postcard-rule', 520, top - 26, 160, 2, {
+        shape: 'line',
+        stroke: '#8A6D3B',
+        strokeWidth: 2,
+      }),
+      text('postcard-caption', 0, 1800 - 210, 1200, 41, {
+        text: 'the two of you',
+        font: 'Caveat',
+        size: 34,
+        letterSpacing: 1,
+        color: '#6B5B45',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-magazine-cover',
+    name: 'Magazine Cover',
+    photoCount: 1,
+    tags: ['format:postcard-4x6', 'trend:magazine', 'occasion:party', 'palette:clean'],
+    recommendedFilter: 'highContrast',
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 1,
+      rows: 1,
+      gap: 0,
+      padding: 48,
+      slotAspectRatio: 0.78,
+      slotCornerRadius: 0,
+    }),
+    design: base(1200, 1800, { type: 'solid', color: '#FFFFFF' }, frame(), false),
+    decorate: () => [
+      text('magazine-masthead', 0, 48, 1200, 180, {
+        text: 'THE EDIT',
+        font: 'Playfair Display',
+        size: 150,
+        weight: 600,
+        letterSpacing: 6,
+        color: '#111827',
+      }),
+      shape('magazine-rule', 60, 214, 1080, 3, {
+        shape: 'line',
+        stroke: '#111827',
+        strokeWidth: 3,
+      }),
+      text('magazine-cover-line', 0, 232, 1200, 26, {
+        text: 'PHOTO BOOTH EDITION',
+        size: 22,
+        letterSpacing: 8,
+      }),
+      text('magazine-issue', 0, 268, 1200, 26, {
+        text: 'ISSUE 01',
+        size: 22,
+      }),
+      shape('magazine-barcode', 1050, 1420, 96, 220, { shape: 'rect', fill: '#111827' }),
+      text('magazine-price', 1040, 1660, 120, 24, {
+        text: '$0.00',
+        size: 20,
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-trading-card',
+    name: 'Trading Card',
+    photoCount: 1,
+    tags: ['format:trading-card', 'trend:collectible', 'occasion:party', 'palette:jewel'],
+    recommendedFilter: 'highContrast',
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 1,
+      rows: 1,
+      gap: 0,
+      padding: 70,
+      slotAspectRatio: 0.8,
+      slotCornerRadius: 12,
+    }),
+    design: base(
+      750,
+      1050,
+      { type: 'solid', color: '#0F172A' },
+      frame({ style: 'solid', color: '#F59E0B', width: 18, cornerRadius: 16 }),
+      false,
+    ),
+    decorate: () => [
+      text('trading-name', 70, 84, 610, 55, {
+        text: 'PLAYER ONE',
+        font: 'Bebas Neue',
+        size: 46,
+        weight: 400,
+        color: '#FDE68A',
+      }),
+      shape('trading-rule', 165, 148, 420, 2, {
+        shape: 'line',
+        stroke: '#F59E0B',
+        strokeWidth: 2,
+      }),
+      text('trading-stat-type', 70, 880, 400, 24, {
+        text: 'TYPE: STAR',
+        size: 20,
+        weight: 500,
+        align: 'left',
+        color: '#E5E7EB',
+      }),
+      text('trading-stat-rarity', 70, 912, 400, 24, {
+        text: 'RARITY: 1/1',
+        size: 20,
+        weight: 500,
+        align: 'left',
+        color: '#E5E7EB',
+      }),
+      text('trading-stat-class', 70, 944, 400, 24, {
+        text: 'CLASS: GUEST',
+        size: 20,
+        weight: 500,
+        align: 'left',
+        color: '#E5E7EB',
+      }),
+      shape('trading-gem', 610, 862, 72, 72, { shape: 'circle', fill: '#F59E0B' }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-large-format',
+    name: 'Large Format',
+    photoCount: 4,
+    tags: ['format:print-6x8', 'trend:classic', 'occasion:wedding', 'palette:cream'],
+    recommendedFilter: 'warm',
+    pack: FORMATS_PACK,
+    layout: presetLayout('grid-2x2', { padding: 150, gap: 28, slotCornerRadius: 8 }),
+    design: base(
+      1800,
+      2400,
+      { type: 'solid', color: '#F4F1E8' },
+      frame({ style: 'double', color: '#B08D57', width: 22, cornerRadius: 6 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('large-format-title', 0, top - 110, 1800, 77, {
+        text: 'THE BIG DAY',
+        font: 'Playfair Display',
+        size: 64,
+        weight: 400,
+        letterSpacing: 4,
+        color: '#8A6D3B',
+      }),
+      shape('large-format-rule', 780, top - 34, 240, 3, {
+        shape: 'line',
+        stroke: '#8A6D3B',
+        strokeWidth: 3,
+      }),
+      text('large-format-names', 0, 2400 - 240, 1800, 29, {
+        text: 'NAME ONE  ·  NAME TWO',
+        size: 24,
+        weight: 500,
+        letterSpacing: 3,
+        color: '#6B5B45',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-logo-strip',
+    name: 'Logo Strip',
+    photoCount: 3,
+    tags: ['format:strip-2x6', 'trend:corporate', 'occasion:corporate', 'palette:clean'],
+    recommendedFilter: null,
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 1,
+      rows: 3,
+      gap: 14,
+      padding: 60,
+      slotAspectRatio: 4 / 3,
+      slotCornerRadius: 0,
+    }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#FFFFFF' },
+      frame({ style: 'solid', color: '#111827', width: 6 }),
+      false,
+    ),
+    decorate: (top) => [
+      shape('logo-strip-frame', 120, top - 140, 360, 96, {
+        shape: 'rect',
+        stroke: '#9CA3AF',
+        strokeWidth: 2,
+        cornerRadius: 8,
+      }),
+      text('logo-strip-name', 120, top - 104, 360, 29, {
+        text: 'YOUR LOGO',
+        size: 24,
+        letterSpacing: 6,
+        color: '#6B7280',
+      }),
+      text('logo-strip-event', 0, 1800 - 170, 600, 24, {
+        text: 'EVENT  ·  DATE',
+        size: 20,
+        letterSpacing: 6,
+        color: '#111827',
+      }),
+    ],
+  }),
+
+  starter({
+    id: 'starter-two-up',
+    name: 'Two Up',
+    photoCount: 2,
+    tags: ['format:strip-2x6', 'trend:romantic', 'occasion:wedding', 'palette:cream'],
+    recommendedFilter: 'warm',
+    pack: FORMATS_PACK,
+    layout: presetLayout('custom', {
+      columns: 1,
+      rows: 2,
+      gap: 24,
+      padding: 80,
+      slotAspectRatio: 0.75,
+      slotCornerRadius: 4,
+    }),
+    design: base(
+      600,
+      1800,
+      { type: 'solid', color: '#FDF8EF' },
+      frame({ style: 'double', color: '#8A6D3B', width: 12, cornerRadius: 6 }),
+      true,
+    ),
+    decorate: (top) => [
+      text('two-up-title', 0, top - 88, 600, 55, {
+        text: 'US TWO',
+        font: 'Playfair Display',
+        size: 46,
+        weight: 400,
+        letterSpacing: 4,
+        color: '#8A6D3B',
+      }),
+      shape('two-up-heart', 287, top - 40, 26, 26, { shape: 'heart', fill: '#B08D57' }),
+    ],
+  }),
+
 ]
 
 const STARTER_OBJECTS = new Set(STARTER_TEMPLATES)

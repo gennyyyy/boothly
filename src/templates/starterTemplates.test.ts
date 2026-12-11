@@ -21,6 +21,12 @@ const EXPECTED = [
   { id: 'starter-four-cut', name: 'Four Cut', layout: 'vertical', slots: 4 },
   { id: 'starter-mono-glam', name: 'Monochrome Glam', layout: 'vertical', slots: 4 },
   { id: 'starter-scrapbook', name: 'Scrapbook', layout: 'grid-2x2', slots: 4 },
+  { id: 'starter-postcard-solo', name: 'Postcard Solo', layout: 'custom', slots: 1 },
+  { id: 'starter-magazine-cover', name: 'Magazine Cover', layout: 'custom', slots: 1 },
+  { id: 'starter-trading-card', name: 'Trading Card', layout: 'custom', slots: 1 },
+  { id: 'starter-large-format', name: 'Large Format', layout: 'grid-2x2', slots: 4 },
+  { id: 'starter-logo-strip', name: 'Logo Strip', layout: 'custom', slots: 3 },
+  { id: 'starter-two-up', name: 'Two Up', layout: 'custom', slots: 2 },
 ]
 
 const photoSlots = (template: Template): DesignElement[] =>
